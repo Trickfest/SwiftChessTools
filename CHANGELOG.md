@@ -7,6 +7,8 @@ release. Tagged releases use dated version headings.
 
 ## Unreleased
 
+## 1.5.0 - 2026-11-30
+
 - Add annotated PGN import and export, including nested alternative lines,
   branch-specific replay, and typed views of recorded evaluations, clocks,
   arrows, and square highlights.

@@ -49,7 +49,7 @@ or declare it directly in `Package.swift`:
 dependencies: [
     .package(
         url: "https://github.com/Trickfest/SwiftChessTools.git",
-        from: "1.4.0"
+        from: "1.5.0"
     ),
 ]
 ```
@@ -173,7 +173,7 @@ Lichess clock and evaluation comments, and numeric annotation glyphs are
 preserved on move records. For games with alternatives, use
 `PGNSerializer().annotatedGame(from:)` to load the move tree and
 `ChessAnnotatedGameView(game:)` to browse it. ChessWorkbench and
-SwiftChessDemo both include the **Explore an Annotated Game** example.
+SwiftChessDemo 1.11.0 both include the **Explore an Annotated Game** example.
 
 `PGNGame.finalStatus` reports the replayed final status. PGN import and export
 reject result markers that contradict terminal statuses ChessCore can prove,

@@ -29,9 +29,9 @@ larger study model to develop carefully:
 
 1. External coordinate-label placement. *(Implemented.)*
 2. Linear game timeline and historical-position navigation. *(Implemented in 1.4.0.)*
-3. Typed PGN comment directives. *(Implemented.)*
-4. Public game tree and recursive PGN variations. *(Implemented.)*
-5. Read-only variation browsing and colored PGN board marks. *(Implemented.)*
+3. Typed PGN comment directives. *(Implemented in 1.5.0.)*
+4. Public game tree and recursive PGN variations. *(Implemented in 1.5.0.)*
+5. Read-only variation browsing and colored PGN board marks. *(Implemented in 1.5.0.)*
 6. Per-set piece rendering scale overrides. *(Implemented in 1.3.0.)*
 7. Consumer-defined board appearance and piece artwork.
 8. Public chess-service API clients, beginning with Lichess.
