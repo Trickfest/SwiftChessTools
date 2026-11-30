@@ -92,6 +92,13 @@ Suggested hands-on review:
 rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1
 ```
 
+## Annotated game sample
+
+Choose **Explore an Annotated Game** above the board. Step to `1.e4`, try
+`1...c5`, then choose `2.Nc3` to explore a nested alternative. Use
+**Return to Main Line** to return to the position after `1.e4`. Choose **Done**
+to resume the Workbench position you were editing.
+
 ## Local Dependency
 
 The Xcode project uses the package root two levels up:

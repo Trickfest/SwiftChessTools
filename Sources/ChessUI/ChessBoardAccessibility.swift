@@ -235,6 +235,10 @@ extension ChessBoardModel {
     ) -> String {
         var parts = [piece?.accessibilityName ?? "Empty", square.coordinate]
 
+        for mark in annotatedSquares where mark.square.file == square.column && mark.square.rank == square.row {
+            parts.append("\(mark.color.spokenName) highlight")
+        }
+
         if isSelected {
             parts.append("selected")
         } else if isCaptureDestination {

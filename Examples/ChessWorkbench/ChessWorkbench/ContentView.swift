@@ -36,6 +36,7 @@ private struct WorkbenchView: View {
     ].compactMap { $0 }
 
     @State private var showError = false
+    @State private var showsStudy = false
     @State private var errorMessage = ""
     @State private var size: CGFloat = 360
     @State private var fen = Self.startingPosition
@@ -118,6 +119,10 @@ private struct WorkbenchView: View {
                 }
 
                 Spacer()
+
+                Button("Explore an Annotated Game") { showsStudy = true }
+                    .accessibilityIdentifier("Workbench.exploreAnnotatedGame")
+                    .sheet(isPresented: $showsStudy) { WorkbenchStudyView() }
             }
 
             Spacer(minLength: 0)
@@ -155,7 +160,7 @@ private struct WorkbenchView: View {
             ChessMoveNavigationView(
                 selectedPly: selectedMovePly,
                 moveCount: timeline.moveCount,
-                keyboardShortcutsEnabled: !isEditingFEN && !boardModel.isPromotionPickerPresented,
+                keyboardShortcutsEnabled: !showsStudy && !isEditingFEN && !boardModel.isPromotionPickerPresented,
                 onSelectPly: selectPosition
             )
             .buttonStyle(.bordered)

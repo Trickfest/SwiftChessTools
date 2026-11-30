@@ -306,6 +306,10 @@ public class ChessBoardModel {
     /// Arrows currently rendered over the board.
     public var arrows: [ChessBoardArrow] = []
 
+    /// Colored PGN square marks, drawn beneath pieces and coordinate labels.
+    /// Like arrows, these are caller-owned when replacing the displayed game.
+    public var annotatedSquares: [PGNAnnotationSquare] = []
+
     /// Controls whether selecting or dragging a piece highlights legal
     /// destinations.
     public var showsLegalMoveHighlights: Bool = true {
@@ -1403,6 +1407,20 @@ public struct ChessBoardView: View {
                 .frame(width: boardSize, height: boardSize, alignment: .topLeading)
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)
+            if !model.annotatedSquares.isEmpty {
+                ZStack {
+                    ForEach(Array(model.annotatedSquares.filter(\.square.isValid).enumerated()), id: \.offset) { _, mark in
+                        Rectangle()
+                            .strokeBorder(mark.color.boardStyle.color, lineWidth: max(2, boardSize / 100))
+                            .background(mark.color.boardStyle.color.opacity(0.18))
+                            .frame(width: boardSize / 8, height: boardSize / 8)
+                            .position(position(for: BoardSquare(row: mark.square.rank, column: mark.square.file)))
+                    }
+                }
+                .frame(width: boardSize, height: boardSize, alignment: .topLeading)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+            }
             if model.showsCoordinateLabels,
                model.coordinateLabelPlacement == .inside
             {

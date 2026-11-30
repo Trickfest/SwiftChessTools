@@ -205,9 +205,8 @@ engine-analysis, and product-specific concepts belong in app-level docs.
   `Round`, `White`, `Black`, and `Result`.
 - **Movetext**: The PGN move section after the tag pairs.
 - **Mainline**: The primary sequence of moves in a PGN game.
-- **Variation**: An alternate PGN line written in parentheses. Current
-  ChessCore PGN support detects recursive variations and reports them as
-  unsupported until a public move-tree model is added.
+- **Variation**: An alternate line written in parentheses. Its first move is
+  an alternative to the move immediately preceding the opening parenthesis.
 - **Comment**: Text annotation in a PGN game, usually written in braces or as a
   semicolon comment.
 - **NAG**: Numeric Annotation Glyph, such as `$1`, used for move annotations.
@@ -227,9 +226,9 @@ engine-analysis, and product-specific concepts belong in app-level docs.
   file. ChessCore tolerates this marker at the start of PGN input.
 - **Reduced Export Style**: PGN output that writes deterministic tags and
   movetext without trying to preserve the exact original whitespace.
-- **Recursive Annotation Variation**: A PGN variation tree. ChessCore detects
-  these today, but does not model them until a future release adds a public
-  move-tree API.
+- **Recursive Annotation Variation**: A parenthesized variation that can itself
+  contain variations. `AnnotatedPGNGame` represents the ordered continuations
+  at each position.
 
 ## Testing Terms
 
@@ -252,9 +251,9 @@ engine-analysis, and product-specific concepts belong in app-level docs.
 
 - **Standard Chess Only**: ChessCore currently targets standard chess rules, not
   Chess960 or other variants.
-- **Mainline PGN Support**: PGN support validates mainline games and preserves
-  comments/NAGs. Recursive variations are deferred to a future release because
-  they need a public move-tree model.
+- **Mainline PGN Support**: `PGNSerializer.game(from:)` validates a single line
+  and preserves its move comments and NAGs. An annotated game also exposes
+  its preferred line through `mainline`.
 - **Board-Based Position Counts**: `Game.positionCounts` tracks board
   occurrences by piece placement. Draw-claim repetition uses
   `Game.repetitionCounts` and `GameRepetitionKey` instead.

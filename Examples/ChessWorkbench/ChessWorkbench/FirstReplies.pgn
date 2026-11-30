@@ -1,0 +1,18 @@
+[Event "First replies to 1.e4"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "?"]
+[Black "?"]
+[Result "*"]
+
+{After e4, compare three ways for Black to challenge the center.
+The scores and clock readings illustrate how a recorded study appears.}
+1. e4 {The pawn controls d5 and opens a diagonal for the bishop. [%csl Gd5]}
+1... e5 {Black meets White in the center. [%eval 0.20,12] [%cal Ge5d4] [%clk 0:04:58]}
+(1... c5 {The Sicilian attacks d4 from the flank. [%eval 0.35,14] [%cal Bc5d4] [%csl Yd4]}
+  2. Nf3 {The knight helps prepare d4.}
+  (2. Nc3 $5 {White develops the other knight first. [%cal Gc3d5] [%emt 0:00:03]})
+  2... d6)
+(1... e6 {The French prepares a central pawn break. [%cal Re6d5]} 2. d4 d5)
+2. Nf3 {White develops with an attack on e5.} Nc6 3. Bc4 Bc5 *

@@ -14,6 +14,8 @@ import ChessCore
 import ChessUI
 
 struct HarnessView: View {
+    private static let study = try! PGNSerializer().annotatedGame(from: "1. e4 e5 (1... c5 2. Nf3) *")
+
     private static let harnessMoveRecords: [ChessMoveRecord] = {
         do {
             return try ChessMoveRecordBuilder().records(
@@ -37,7 +39,14 @@ struct HarnessView: View {
     @State private var drawClaimResult = "No draw claim"
 
     var body: some View {
-        if ProcessInfo.processInfo.environment["CHESS_UI_HARNESS_HISTORY"] == "1" {
+        if let setting = ProcessInfo.processInfo.environment["CHESS_UI_HARNESS_STUDY_SHORTCUTS"] {
+            NavigationStack {
+                NavigationLink("Open study") {
+                    ChessAnnotatedGameView(game: Self.study, keyboardShortcutsEnabled: setting == "1")
+                }
+                .accessibilityIdentifier("Harness.openStudy")
+            }
+        } else if ProcessInfo.processInfo.environment["CHESS_UI_HARNESS_HISTORY"] == "1" {
             HistoryHarnessView()
         } else if ProcessInfo.processInfo.environment["CHESS_UI_HARNESS_NAVIGATION"] == "1" {
             NavigationHarnessView()

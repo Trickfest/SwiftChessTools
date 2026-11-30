@@ -1,8 +1,7 @@
 # PGN Support
 
-PGN support lives in `ChessCore`, not `ChessUI`. The parser models game records
-and validates moves; UI layers can decide later how much of a game record to
-display.
+ChessCore parses PGN and validates moves. ChessUI supplies a read-only browser
+for games with annotations and alternative lines.
 
 ## Current Support
 
@@ -43,13 +42,37 @@ requires the stricter structural checks from `PositionValidator`, validate
 dialects, an available `FEN` tag is used as the setup position even when the
 `SetUp` tag is omitted; `SetUp "1"` without `FEN` is rejected.
 
-## Future Release API
+## Annotated games
 
-Recursive annotation variations are lexed and reported with a specific
-`PGNParsingError.unsupportedRecursiveVariation` error. Full variation modeling
-is intentionally deferred until a future release. It should be added with a
-public move-tree model that can represent variation trees cleanly instead of
-flattening them.
+In this opening, both `e5` and `c5` are Black replies to `e4`. The parenthesis
+returns play to the position before `e5`. After it closes, the main line resumes.
+
+```swift
+let serializer = PGNSerializer()
+let text = "1. e4 e5 (1... c5 {Fight for d4. [%eval 0.35,14] [%cal Gc5d4]}) 2. Nf3 *"
+let study = try serializer.annotatedGame(from: text)
+if let e4ID = study.root.childIDs.first, let e4 = study.node(at: e4ID) {
+    for replyID in e4.childIDs {
+        guard let reply = study.node(at: replyID)?.moveRecord else { continue }
+        print(reply.san, reply.annotations.prose)
+    }
+}
+let exported = try serializer.pgn(from: study)
+```
+
+Start at `study.rootID`. A node's `childIDs` are in PGN order, with its preferred
+continuation first. Follow a child's ID to inspect its `moveRecord` or replay
+its path with `study.game(at:)`. Use `annotatedGames(from:)` for a collection.
+Node IDs belong to the imported tree. For a consumer that requires a single
+line, `game(from:)` and `games(from:)` continue to reject variations.
+
+Use `record.annotations` for readable prose, a White-positive evaluation
+(centipawns or mate, optionally with search depth), clock time, elapsed move
+time, colored arrows, and colored squares. The recognized directives are
+`[%eval]`, `[%clk]`, `[%emt]`, `[%cal]`, and `[%csl]`. The original move
+comments are available in `record.comments`. Export preserves their contents,
+including unfamiliar directives. Line breaks and move-number formatting can
+change during export.
 
 ## Fixture Policy
 

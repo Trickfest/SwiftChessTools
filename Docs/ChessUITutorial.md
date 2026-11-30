@@ -3,7 +3,7 @@
 This tutorial introduces `ChessUI`, the SwiftUI module in SwiftChessTools.
 `ChessUI` renders chess views and reports user intent. It builds on
 `ChessCore`, but it does not take ownership of app policy, engine analysis,
-clocks, online play, PGN browsing, or game records.
+clocks, online play, or game persistence.
 
 The working model:
 
@@ -757,6 +757,35 @@ When wrapping ChessUI views in app-specific containers, avoid hiding the child
 accessibility tree unless you intentionally replace it with equivalent labels
 and actions.
 
+## Annotated game browser
+
+Parse a study once and pass it to `ChessAnnotatedGameView`. In a dedicated
+study destination, enable arrow-key navigation:
+
+```swift
+import ChessCore
+import ChessUI
+import SwiftUI
+
+struct OpeningStudy: View {
+    let game: AnnotatedPGNGame
+
+    var body: some View {
+        ChessAnnotatedGameView(game: game, keyboardShortcutsEnabled: true)
+    }
+}
+```
+
+At a fork, choose a move to display its position and annotations. **Previous**
+walks to the parent, **Next** takes the first listed reply, and **Return to Main
+Line** goes to the position where the current path first left the main line.
+Scores, clocks, arrows, and square marks come from the selected position’s PGN
+annotations. Enable `keyboardShortcutsEnabled` when this browser should receive
+the arrow keys. On Mac or on iPad with a hardware keyboard, Right takes the
+first continuation and Left retraces the selected line. On iPad, you can use
+the keys as soon as the study opens and after tapping a variation.
+The [PGN guide](PGN.md#annotated-games) shows how to load the game.
+
 ## 15. Workbench
 
 `Examples/ChessWorkbench` is the package-local macOS app for manually checking
@@ -788,6 +817,7 @@ ChessUI provides:
 - Promotion picker UI.
 - Evaluation bar rendering for caller-supplied values.
 - Move-list rendering for caller-supplied records.
+- Read-only navigation of annotated games, including nested variations.
 - Game-status rendering for caller-supplied status values.
 
 ChessUI does not provide:
@@ -797,7 +827,7 @@ ChessUI does not provide:
 - Engine search parsing.
 - Automatic move selection.
 - Principal-variation ranking or best-move generation.
-- PGN parsing or full PGN browsing UI.
+- PGN parsing, game editing, or file management.
 - Clocks, resignation, timeout, accounts, sync, online play, or persistence.
 
 Keep app policy in the app. Pass display-ready values into ChessUI, handle

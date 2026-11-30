@@ -51,6 +51,22 @@ final class ChessWorkbenchUITests: XCTestCase {
         XCTAssertTrue(square("f8").label.contains("Black king, f8"))
     }
 
+    func testExploreStudyAndResumeOriginalWorkbenchBoard() {
+        app.buttons["Workbench.exploreAnnotatedGame"].click()
+        let sheet = app.sheets.firstMatch
+        let next = sheet.buttons["ChessUI.study.next"]
+        XCTAssertTrue(next.waitForExistence(timeout: 5))
+        next.click()
+        sheet.buttons["ChessUI.study.continuation.c7c5"].click()
+        let pawn = sheet.descendants(matching: .any)["ChessUI.square.c5"].firstMatch
+        XCTAssertTrue(pawn.label.contains("Black pawn"))
+        XCTAssertGreaterThan(pawn.frame.width, 0)
+        XCTAssertGreaterThan(pawn.frame.height, 0)
+        sheet.buttons["Done"].click()
+        waitForFEN(Self.startingFEN)
+        XCTAssertTrue(square("b7").label.contains("White pawn"))
+    }
+
     func testTimelineNavigationSameNextAndReplacement() {
         setFEN(initialFEN)
         playMove("e2", "e4")

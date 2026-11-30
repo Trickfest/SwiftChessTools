@@ -29,9 +29,9 @@ larger study model to develop carefully:
 
 1. External coordinate-label placement. *(Implemented.)*
 2. Linear game timeline and historical-position navigation. *(Implemented in 1.4.0.)*
-3. Typed PGN comment directives.
-4. Public game tree and recursive PGN variations.
-5. Annotated variation UI and richer board annotations.
+3. Typed PGN comment directives. *(Implemented.)*
+4. Public game tree and recursive PGN variations. *(Implemented.)*
+5. Read-only variation browsing and colored PGN board marks. *(Implemented.)*
 6. Per-set piece rendering scale overrides. *(Implemented in 1.3.0.)*
 7. Consumer-defined board appearance and piece artwork.
 8. Public chess-service API clients, beginning with Lichess.
@@ -73,63 +73,15 @@ ChessWorkbench demonstrates editable linear exploration.
 read-only history browsing alongside a separate authoritative live game in
 both gameplay modes. See the ChessCore and ChessUI tutorials for API examples.
 
-This is not a variation tree or a generalized undo manager. Apps decide whether
-to preserve a future line, replace it, or prohibit editing. Recursive variations
-and the public game-tree model below remain future work.
+### Implemented: Annotated Games And Variation Browsing
 
-### Public Game Tree And Recursive PGN Variations
+`AnnotatedPGNGame` supports read-only traversal, replay, and PGN export with
+nested alternatives. ChessUI and the public Demo display comments, glyphs,
+recorded evaluations, times, arrows, and colored squares. See [PGN support](PGN.md)
+and the [ChessUI tutorial](ChessUITutorial.md#annotated-game-browser).
 
-Add the public move-tree model that `Docs/PGN.md` already identifies as the
-prerequisite for recursive annotation variations.
-
-Possible node data:
-
-- Stable node identity and parent-child relationships.
-- The concrete move, canonical SAN, source SAN, move number, color, and ply.
-- Comments, numeric annotation glyphs, and typed annotations.
-- Main-line ordering plus any number of recursive variations.
-- The resulting position and game status, either stored or reproducibly
-  derived.
-
-`PGNSerializer` could then accept and export recursive annotation variations
-instead of reporting `unsupportedRecursiveVariation`. Existing flat main-line
-access should remain available for compatibility and simple consumers.
-
-This foundation would support annotated-game viewers, opening studies, puzzle
-explanations, imported analysis, and richer training applications without
-embedding any chess engine in SwiftChessTools.
-
-### Annotated Move And Variation UI
-
-Once the core tree model is stable, add display components that can show:
-
-- Main-line moves and nested variations.
-- The selected node and its comments or annotations.
-- Navigation callbacks that let the application update its board.
-- Compact and expanded layouts appropriate to iPhone, iPad, and Mac.
-- Accessible descriptions and navigation for variation branches.
-
-This should be a sibling or extension of `ChessMoveListView`, not a monolithic
-view that owns a `Game`, parses PGN, or decides which variation to promote.
-
-## Typed PGN Comment Directives
-
-ChessCore currently preserves Lichess-style comment content such as `%eval`,
-`%clk`, `%emt`, `%cal`, and `%csl` as raw comments. Add optional typed views of
-these directives while retaining the original comment text for deterministic
-round trips.
-
-Potential typed values include:
-
-- Centipawn and mate evaluations.
-- Clock time and elapsed move time.
-- Colored arrows.
-- Colored square highlights.
-- Unknown directives that remain preserved rather than rejected.
-
-The core annotation types should use chess concepts such as squares, colors,
-and evaluations without depending on SwiftUI. `ChessUI` can separately map
-those values into board arrows, square marks, and evaluation displays.
+Possible follow-up work includes editing comments, adding alternatives, and
+promoting a variation to the main line.
 
 ## ChessUI Presentation And Interaction
 
@@ -143,9 +95,9 @@ slider and default reset. See the ChessUI tutorial for the public API.
 
 ### Richer Board Annotations
 
-Generalize the current app-supplied arrow support into a small annotation
-model. Possible marks include arrows, circles, outlined squares, filled square
-highlights, colors, line styles, opacity, ordering, and accessibility labels.
+The study browser displays colored PGN arrows and square highlights.
+Additional mark styles could include circles, outlines, and caller-defined
+line styles or opacity.
 
 Rendering app-supplied annotations is the first priority. Opt-in user gestures
 for creating or removing annotations could follow, with callbacks reporting
@@ -311,9 +263,8 @@ interactive board.
 Consider captured-piece panels, material-balance widgets, opening-book displays,
 and a full PGN viewer for tags, comments, NAGs, variations, and results. These
 should render caller-supplied data and report intent, leaving analysis and
-product-specific game banners or training policy to consumers. Variation UI
-depends on the game-tree foundation above; probing and engine integration belong
-in dedicated adapters rather than ChessCore or ChessUI.
+product-specific game banners or training policy to consumers. The annotated game browser provides move, branch, and comment navigation.
+Opening-book probing and engine integration belong in dedicated adapters.
 
 ## Ideas To Keep Outside SwiftChessTools
 

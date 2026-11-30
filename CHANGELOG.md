@@ -5,6 +5,15 @@ All notable changes to SwiftChessTools should be documented in this file.
 Entries stay under `Unreleased` until they are assigned to a planned or tagged
 release. Tagged releases use dated version headings.
 
+## Unreleased
+
+- Add annotated PGN import and export, including nested alternative lines,
+  branch-specific replay, and typed views of recorded evaluations, clocks,
+  arrows, and square highlights.
+- Add a read-only SwiftUI study browser and a ChessWorkbench example. The
+  browser supports optional Left and Right arrow navigation on Mac and with
+  an external iPad keyboard.
+
 ## 1.4.0 - 2026-10-08
 
 Owner validation is complete across Mac, physical iPhone/iPad, accessibility/

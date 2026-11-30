@@ -8,6 +8,7 @@
 // See the LICENSE file for more information.
 //
 
+import UIKit
 import XCTest
 
 final class ChessUIHarnessUITests: XCTestCase {
@@ -21,6 +22,50 @@ final class ChessUIHarnessUITests: XCTestCase {
 
     override func tearDownWithError() throws {
         app = nil
+    }
+
+    @MainActor
+    func testStudyArrowKeysNavigateOnOpenAndAfterChoosingAVariation() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "Exercises iPad hardware keyboard navigation")
+        launchStudy(shortcutsEnabled: true)
+        let current = element("ChessUI.study.current")
+        app.typeKey(.rightArrow, modifierFlags: [])
+        waitForLabel("1. e4", in: current)
+        app.typeKey(.leftArrow, modifierFlags: [])
+        waitForLabel("Starting position", in: current)
+        app.typeKey(.leftArrow, modifierFlags: [])
+        waitForLabel("Starting position", in: current)
+        app.typeKey(.rightArrow, modifierFlags: [])
+        waitForLabel("1. e4", in: current)
+        app.buttons["ChessUI.study.continuation.c7c5"].tap()
+        waitForLabel("1... c5", in: current)
+        app.typeKey(.rightArrow, modifierFlags: [])
+        waitForLabel("2. Nf3", in: current)
+        app.typeKey(.rightArrow, modifierFlags: [])
+        waitForLabel("2. Nf3", in: current)
+        app.typeKey(.leftArrow, modifierFlags: [])
+        waitForLabel("1... c5", in: current)
+        app.typeKey(.leftArrow, modifierFlags: [])
+        waitForLabel("1. e4", in: current)
+    }
+
+    func testStudyArrowKeysRespectOptOut() {
+        launchStudy(shortcutsEnabled: false)
+        let current = element("ChessUI.study.current")
+        app.typeKey(.rightArrow, modifierFlags: [])
+        waitForLabel("Starting position", in: current)
+        app.buttons["ChessUI.study.next"].tap()
+        waitForLabel("1. e4", in: current)
+        app.typeKey(.leftArrow, modifierFlags: [])
+        waitForLabel("1. e4", in: current)
+    }
+
+    private func launchStudy(shortcutsEnabled: Bool) {
+        app.terminate()
+        app.launchEnvironment["CHESS_UI_HARNESS_STUDY_SHORTCUTS"] = shortcutsEnabled ? "1" : "0"
+        app.launch()
+        app.buttons["Harness.openStudy"].tap()
+        waitForLabel("Starting position", in: element("ChessUI.study.current"))
     }
 
     func testHistoricalSelectionScrollsVerticallyAndSynchronizesBoard() {

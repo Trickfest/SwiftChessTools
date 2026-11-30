@@ -135,7 +135,7 @@ public enum PGNParsingError: Error, Equatable, CustomStringConvertible, Localize
     /// The PGN result contradicts the status reached by replaying the mainline.
     case resultConflictsWithFinalStatus(result: PGNResult, status: GameStatus, PGNParsingContext)
 
-    /// Recursive annotation variations are present but not supported.
+    /// The mainline-only importer encountered a recursive annotation variation.
     case unsupportedRecursiveVariation(PGNParsingContext)
 
     /// Human-readable error text.
@@ -172,7 +172,7 @@ public enum PGNParsingError: Error, Equatable, CustomStringConvertible, Localize
         case let .resultConflictsWithFinalStatus(result, status, context):
             return "PGN result \(result) conflicts with final status \(status) at \(context)."
         case let .unsupportedRecursiveVariation(context):
-            return "PGN recursive annotation variations are not supported yet at \(context)."
+            return "Use annotatedGame(from:) or annotatedGames(from:) to import PGN variations at \(context)."
         }
     }
 
@@ -337,13 +337,13 @@ public struct PGNNumericAnnotationGlyph: RawRepresentable, Hashable, Sendable, C
 
 }
 
-/// A semantically validated move from a PGN mainline.
+/// A semantically validated move from a PGN mainline or variation.
 ///
 /// Each record is produced by replaying SAN through `Game` and `SANSerializer`.
 /// Comments and NAGs remain attached to the move they followed in source PGN.
 public struct PGNMoveRecord: Equatable, Sendable {
 
-    /// One-based ply in the PGN mainline.
+    /// One-based ply along this line, counted from the initial position.
     public let ply: Int
 
     /// Full-move number for this move.
@@ -519,7 +519,7 @@ public final class PGNSerializer {
     /// Parses a PGN database containing one or more games.
     ///
     /// Comments and NAGs are preserved on the nearest preceding move. Recursive
-    /// annotation variations are rejected for this first PGN milestone.
+    /// annotation variations are rejected. Use `annotatedGames(from:)` to retain them.
     public func games(from pgn: String) throws -> [PGNGame] {
         var lexer = PGNLexer(input: pgn)
         let tokens = try lexer.tokens()
@@ -527,6 +527,23 @@ public final class PGNSerializer {
         let parsedGames = try parser.parseGames()
         return try parsedGames.enumerated().map { gameIndex, parsedGame in
             try self.validatedGame(from: parsedGame, gameIndex: gameIndex)
+        }
+    }
+
+    /// Parses exactly one game, preserving its annotated mainline and recursive variations.
+    public func annotatedGame(from pgn: String) throws -> AnnotatedPGNGame {
+        let games = try annotatedGames(from: pgn)
+        guard games.count == 1 else { throw PGNParsingError.expectedSingleGame(actual: games.count) }
+        return games[0]
+    }
+
+    /// Parses a database of annotated games. Each branch replays from the position
+    /// before the move it varies. The game result applies to the mainline.
+    public func annotatedGames(from pgn: String) throws -> [AnnotatedPGNGame] {
+        var lexer = PGNLexer(input: pgn)
+        var parser = PGNSyntaxParser(tokens: try lexer.tokens())
+        return try parser.parseGames(includingVariations: true).enumerated().map { index, parsed in
+            try validatedTree(from: parsed, gameIndex: index)
         }
     }
 
@@ -603,10 +620,48 @@ public final class PGNSerializer {
     /// stored final position, final status, and result for consistency.
     public func pgn(from game: PGNGame, lineWidth: Int = 80) throws -> String {
         try self.validateSerializedGame(game)
-        let tagLines = self.exportTagPairs(for: game)
-            .map { "[\($0.name) \"\(self.escapedTagValue($0.value))\"]" }
-        let movetext = self.wrappedMovetext(self.movetextTokens(for: game), lineWidth: lineWidth)
-        return (tagLines + ["", movetext]).joined(separator: "\n") + "\n"
+        return formattedPGN(for: game, tokens: movetextTokens(for: game), lineWidth: lineWidth)
+    }
+
+    /// Exports the full tree using canonical SAN, standard tag ordering, and
+    /// the original order of moves, variations, comments, and glyphs. A comment
+    /// containing a literal closing brace is written as a semicolon line.
+    public func pgn(from game: AnnotatedPGNGame, lineWidth: Int = 80) throws -> String {
+        var tokens: [String] = []
+        var opening = ""
+        var needsBlackMoveNumber = true
+
+        func append(_ text: String) {
+            tokens.append(opening + text)
+            opening = ""
+        }
+
+        for event in game.events {
+            switch event {
+            case let .move(index):
+                guard let record = game.nodes[index].moveRecord else { continue }
+                if record.color == .white {
+                    append("\(record.moveNumber).")
+                } else if needsBlackMoveNumber {
+                    append("\(record.moveNumber)...")
+                }
+                append(record.san)
+                needsBlackMoveNumber = false
+            case let .comment(comment):
+                append(comment.contains("}") ? "; \(comment)\n" : "{ \(comment) }")
+            case let .nag(nag):
+                append(nag.description)
+            case .beginVariation:
+                opening = "("
+                needsBlackMoveNumber = true
+            case .endVariation:
+                tokens[tokens.count - 1] += ")"
+                needsBlackMoveNumber = true
+            }
+        }
+
+        append(game.mainline.result.rawValue)
+        return formattedPGN(for: game.mainline, tokens: tokens, lineWidth: lineWidth)
     }
 
     /// Builds and exports standard-position moves as PGN.
@@ -654,34 +709,9 @@ public final class PGNSerializer {
         var records: [PGNMoveRecord] = []
 
         for parsedMove in parsedGame.moves {
-            let ply = records.count + 1
-            let context = PGNParsingContext(
-                gameIndex: gameIndex,
-                ply: ply,
-                moveNumber: game.position.counter.fullMoves,
-                token: parsedMove.san,
-                location: parsedMove.location
-            )
-
-            let move: Move
-            do {
-                move = try self.sanSerializer.move(for: parsedMove.san, in: game)
-            } catch let error as SANParsingError {
-                throw PGNParsingError.sanParsingFailed(parsedMove.san, error, context)
-            }
-
-            let canonicalSAN = self.sanSerializer.san(for: move, in: game)
-            records.append(PGNMoveRecord(
-                ply: ply,
-                moveNumber: game.position.counter.fullMoves,
-                color: game.position.state.turn,
-                san: canonicalSAN,
-                sourceSAN: parsedMove.san,
-                move: move,
-                comments: parsedMove.comments,
-                nags: parsedMove.nags
-            ))
-            game.apply(move: move)
+            let record = try moveRecord(from: parsedMove, in: game, ply: records.count + 1, gameIndex: gameIndex)
+            records.append(record)
+            game.apply(move: record.move)
         }
 
         try self.validateParsedResult(
@@ -698,6 +728,62 @@ public final class PGNSerializer {
             finalPosition: game.position,
             finalStatus: game.status
         )
+    }
+
+    private func moveRecord(
+        from parsed: PGNParsedMove, in game: Game, ply: Int, gameIndex: Int
+    ) throws -> PGNMoveRecord {
+        let move: Move
+        do {
+            move = try sanSerializer.move(for: parsed.san, in: game)
+        } catch let error as SANParsingError {
+            let context = PGNParsingContext(gameIndex: gameIndex, ply: ply,
+                moveNumber: game.position.counter.fullMoves, token: parsed.san, location: parsed.location)
+            throw PGNParsingError.sanParsingFailed(parsed.san, error, context)
+        }
+        return PGNMoveRecord(
+            ply: ply, moveNumber: game.position.counter.fullMoves, color: game.position.state.turn,
+            san: sanSerializer.san(for: move, in: game), sourceSAN: parsed.san, move: move,
+            comments: parsed.comments, nags: parsed.nags
+        )
+    }
+
+    private func validatedTree(from parsed: PGNParsedGame, gameIndex: Int) throws -> AnnotatedPGNGame {
+        let result = try result(from: parsed, gameIndex: gameIndex)
+        let initial = try initialPosition(from: parsed, gameIndex: gameIndex)
+        let id = UUID()
+        let root = AnnotatedPGNNode(id: PGNNodeID(gameID: id, rawValue: 0), parentID: nil, childIDs: [],
+            moveRecord: nil, position: initial, leadingComments: parsed.rootComments)
+        var nodes = [root]
+        let mainGame = Game(position: initial)
+        var mainRecords: [PGNMoveRecord] = []
+        var mainTip = root.id
+
+        // Parents always precede their children in PGN source order. The main
+        // line retains its full game history for final-status validation.
+        for move in parsed.moves {
+            let parentID = nodes[move.parentIndex].id
+            let onMainline = parentID == mainTip
+            let game = onMainline ? mainGame : Game(position: nodes[move.parentIndex].position)
+            let ply = (nodes[move.parentIndex].moveRecord?.ply ?? 0) + 1
+            let record = try moveRecord(from: move, in: game, ply: ply, gameIndex: gameIndex)
+            game.apply(move: record.move)
+
+            let nodeID = PGNNodeID(gameID: id, rawValue: nodes.count)
+            nodes[move.parentIndex].childIDs.append(nodeID)
+            nodes.append(AnnotatedPGNNode(id: nodeID, parentID: parentID, childIDs: [], moveRecord: record,
+                position: game.position, leadingComments: move.leadingComments))
+            if onMainline {
+                mainRecords.append(record)
+                mainTip = nodeID
+            }
+        }
+
+        let status = mainGame.status
+        try validateParsedResult(result, against: status, context: PGNParsingContext(gameIndex: gameIndex))
+        let mainline = PGNGame(tagPairs: parsed.tags, initialPosition: initial, moveRecords: mainRecords,
+            result: result, finalPosition: mainGame.position, finalStatus: status)
+        return AnnotatedPGNGame(id: id, mainline: mainline, nodes: nodes, events: parsed.events)
     }
 
     private func result(from parsedGame: PGNParsedGame, gameIndex: Int) throws -> PGNResult {
@@ -881,6 +967,12 @@ public final class PGNSerializer {
         return tags
     }
 
+    private func formattedPGN(for game: PGNGame, tokens: [String], lineWidth: Int) -> String {
+        let headers = exportTagPairs(for: game).map { "[\($0.name) \"\(escapedTagValue($0.value))\"]" }
+        let text = wrappedMovetext(tokens, lineWidth: lineWidth)
+        return (headers + ["", text]).joined(separator: "\n") + "\n"
+    }
+
     private func escapedTagValue(_ value: String) -> String {
         value
             .replacingOccurrences(of: "\\", with: "\\\\")
@@ -944,6 +1036,8 @@ private struct PGNParsedGame: Equatable {
     var tags: [PGNTagPair]
     var moves: [PGNParsedMove]
     var result: PGNResult?
+    var rootComments: [String]
+    var events: [PGNMovetextEvent]
 
     func tagValue(for name: String) -> String? {
         tags.first { $0.name == name }?.value
@@ -951,6 +1045,8 @@ private struct PGNParsedGame: Equatable {
 }
 
 private struct PGNParsedMove: Equatable {
+    var parentIndex: Int
+    var leadingComments: [String]
     var san: String
     var comments: [String]
     var nags: [PGNNumericAnnotationGlyph]
@@ -1037,6 +1133,8 @@ private struct PGNLexer {
                 case ")":
                     self.advance()
                     tokens.append(PGNToken(kind: .rightParenthesis, location: location))
+                case "}":
+                    throw PGNParsingError.unexpectedToken("}", PGNParsingContext(token: "}", location: location))
                 case ".":
                     self.advance()
                     tokens.append(PGNToken(kind: .dot, location: location))
@@ -1209,21 +1307,29 @@ private struct PGNSyntaxParser {
         self.tokens = tokens
     }
 
-    mutating func parseGames() throws -> [PGNParsedGame] {
+    mutating func parseGames(includingVariations: Bool = false) throws -> [PGNParsedGame] {
         var games: [PGNParsedGame] = []
-        self.skipLooseComments()
+        var intro = readLooseComments()
 
-        while !self.isAtEnd {
-            let tags = try self.parseTags(gameIndex: games.count)
-            let parsedGame = try self.parseMovetext(tags: tags, gameIndex: games.count)
-            games.append(parsedGame)
-            self.skipLooseComments()
+        while !isAtEnd {
+            var tags = try parseTags(gameIndex: games.count)
+            // Comments between tag pairs introduce the whole study. Normalized
+            // export places these alongside its other root comments.
+            if includingVariations {
+                while !isAtEnd, case .comment = currentToken.kind {
+                    intro.append(contentsOf: readLooseComments())
+                    tags.append(contentsOf: try parseTags(gameIndex: games.count))
+                }
+            }
+            let parsed = try parseMovetext(tags: tags, gameIndex: games.count,
+                includingVariations: includingVariations, intro: intro)
+            games.append(parsed)
+            // Comments after a termination marker are outside the completed movetext.
+            _ = readLooseComments()
+            intro = []
         }
 
-        guard !games.isEmpty else {
-            throw PGNParsingError.emptyInput
-        }
-
+        guard !games.isEmpty else { throw PGNParsingError.emptyInput }
         return games
     }
 
@@ -1241,14 +1347,13 @@ private struct PGNSyntaxParser {
         return token
     }
 
-    private mutating func skipLooseComments() {
-        while !isAtEnd {
-            if case .comment = currentToken.kind {
-                _ = self.advance()
-            } else {
-                break
-            }
+    private mutating func readLooseComments() -> [String] {
+        var comments: [String] = []
+        while !isAtEnd, case let .comment(comment) = currentToken.kind {
+            comments.append(comment)
+            _ = advance()
         }
+        return comments
     }
 
     private mutating func parseTags(gameIndex: Int) throws -> [PGNTagPair] {
@@ -1292,72 +1397,91 @@ private struct PGNSyntaxParser {
         return name.allSatisfy { $0.isLetter || $0.isNumber || $0 == "_" || $0 == "-" }
     }
 
-    private mutating func parseMovetext(tags: [PGNTagPair], gameIndex: Int) throws -> PGNParsedGame {
+    private mutating func parseMovetext(
+        tags: [PGNTagPair], gameIndex: Int, includingVariations: Bool, intro: [String]
+    ) throws -> PGNParsedGame {
         var moves: [PGNParsedMove] = []
+        var rootComments = intro
+        var events: [PGNMovetextEvent] = includingVariations ? intro.map(PGNMovetextEvent.comment) : []
+        // Index zero is the initial position. A variation saves the preceding
+        // move and starts at its parent; closing it restores that exact move.
+        var current = 0
+        var resumeStack: [(node: Int, opening: PGNSourceLocation)] = []
+        var atLineStart = true
+        var leadingComments: [String] = []
+
+        func unexpected(_ token: PGNToken) -> PGNParsingError {
+            .unexpectedToken(token.text, PGNParsingContext(gameIndex: gameIndex,
+                token: token.text, location: token.location))
+        }
 
         while !isAtEnd {
             let token = currentToken
-
             switch token.kind {
             case .leftBracket:
-                throw PGNParsingError.missingResult(PGNParsingContext(
-                    gameIndex: gameIndex,
-                    location: token.location
-                ))
+                throw PGNParsingError.missingResult(PGNParsingContext(gameIndex: gameIndex, location: token.location))
             case .rightBracket, .string:
-                throw PGNParsingError.unexpectedToken(
-                    token.text,
-                    PGNParsingContext(gameIndex: gameIndex, token: token.text, location: token.location)
-                )
+                throw unexpected(token)
             case .leftParenthesis:
-                throw PGNParsingError.unsupportedRecursiveVariation(PGNParsingContext(
-                    gameIndex: gameIndex,
-                    location: token.location
-                ))
+                guard includingVariations else {
+                    throw PGNParsingError.unsupportedRecursiveVariation(PGNParsingContext(gameIndex: gameIndex,
+                        location: token.location))
+                }
+                guard !atLineStart else { throw unexpected(token) }
+                resumeStack.append((current, token.location))
+                current = moves[current - 1].parentIndex
+                atLineStart = true
+                events.append(.beginVariation)
+                _ = advance()
             case .rightParenthesis:
-                throw PGNParsingError.unexpectedToken(
-                    token.text,
-                    PGNParsingContext(gameIndex: gameIndex, token: token.text, location: token.location)
-                )
+                guard !atLineStart, let resume = resumeStack.popLast() else { throw unexpected(token) }
+                current = resume.node
+                events.append(.endVariation)
+                _ = advance()
             case .dot:
-                _ = self.advance()
+                _ = advance()
             case let .comment(comment):
-                _ = self.advance()
-                if !moves.isEmpty {
-                    moves[moves.count - 1].comments.append(comment)
-                }
-            case let .nag(nag):
-                _ = self.advance()
-                guard !moves.isEmpty else {
-                    throw PGNParsingError.unexpectedToken(
-                        nag.description,
-                        PGNParsingContext(
-                            gameIndex: gameIndex,
-                            token: nag.description,
-                            location: token.location
-                        )
-                    )
-                }
-                moves[moves.count - 1].nags.append(nag)
-            case let .symbol(symbol):
-                if self.isMoveNumberIndicator(at: index) {
-                    self.skipMoveNumberIndicator()
-                } else if let result = PGNResult(marker: symbol) {
-                    _ = self.advance()
-                    return PGNParsedGame(tags: tags, moves: moves, result: result)
+                if includingVariations { events.append(.comment(comment)) }
+                if atLineStart {
+                    if resumeStack.isEmpty { rootComments.append(comment) }
+                    else { leadingComments.append(comment) }
                 } else {
-                    let parsedSAN = self.sanAndSuffixNAGs(from: symbol)
-                    _ = self.advance()
-                    moves.append(PGNParsedMove(
-                        san: parsedSAN.san,
-                        comments: [],
-                        nags: parsedSAN.nags,
-                        location: token.location
-                    ))
+                    moves[current - 1].comments.append(comment)
+                }
+                _ = advance()
+            case let .nag(nag):
+                guard !atLineStart else { throw unexpected(token) }
+                if includingVariations { events.append(.nag(nag)) }
+                moves[current - 1].nags.append(nag)
+                _ = advance()
+            case let .symbol(symbol):
+                if isMoveNumberIndicator(at: index) {
+                    skipMoveNumberIndicator()
+                } else if let result = PGNResult(marker: symbol) {
+                    guard resumeStack.isEmpty else { throw unexpected(token) }
+                    _ = advance()
+                    return PGNParsedGame(tags: tags, moves: moves, result: result,
+                        rootComments: rootComments, events: events)
+                } else {
+                    let parsed = sanAndSuffixNAGs(from: symbol)
+                    moves.append(PGNParsedMove(parentIndex: current, leadingComments: leadingComments,
+                        san: parsed.san, comments: [], nags: parsed.nags, location: token.location))
+                    leadingComments = []
+                    atLineStart = false
+                    current = moves.count
+                    if includingVariations {
+                        events.append(.move(index: current))
+                        events.append(contentsOf: parsed.nags.map(PGNMovetextEvent.nag))
+                    }
+                    _ = advance()
                 }
             }
         }
 
+        if let opening = resumeStack.last?.opening {
+            throw PGNParsingError.unexpectedToken("(", PGNParsingContext(gameIndex: gameIndex,
+                token: "(", location: opening))
+        }
         throw PGNParsingError.missingResult(PGNParsingContext(gameIndex: gameIndex))
     }
 

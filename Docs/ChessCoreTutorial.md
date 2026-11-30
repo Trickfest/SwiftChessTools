@@ -490,8 +490,10 @@ comments, semicolon comments, empty comments, Lichess clock/eval/EMT comments,
 numeric annotation glyphs, symbolic annotation suffixes, UTF-8 BOM input, `%`
 escape lines, and repeated nonstandard tags.
 
-Recursive annotation variations are detected and rejected as future API until
-ChessCore has a public move-tree model.
+For annotated games, use `annotatedGame(from:)` to keep every alternative,
+or `annotatedGames(from:)` for a database. Each node identifies one occurrence
+of a move. Two replies at the same ply can have different comments, marks, and
+scores. See the [PGN guide](PGN.md#annotated-games) for a worked example.
 
 ## 14. PGN Move Records
 
@@ -684,7 +686,7 @@ Handle PGN failures with context:
 do {
     _ = try PGNSerializer().game(from: pgnText)
 } catch PGNParsingError.unsupportedRecursiveVariation(let context) {
-    print("Variations are not supported yet: \(context)")
+    print("This linear import encountered a variation at \(context)")
 } catch PGNParsingError.resultMismatch(let tag, let movetext, let context) {
     print("Result tag \(tag) does not match \(movetext) at \(context)")
 } catch PGNParsingError.resultConflictsWithFinalStatus(let result, let status, let context) {
@@ -917,7 +919,7 @@ let exported = try PGNSerializer().pgn(
 )
 ```
 
-### Detect Unsupported Recursive Variations
+### Detect Variations When Accepting Only a Single Line
 
 ```swift
 do {

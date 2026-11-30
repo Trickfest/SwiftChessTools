@@ -170,8 +170,10 @@ let exported = try PGNSerializer().pgn(from: pgnGame)
 Use `games(from:)` for PGN database text containing multiple games. FEN-backed
 PGNs with `[SetUp "1"]` and `[FEN "..."]` are supported. Comments, including
 Lichess clock and evaluation comments, and numeric annotation glyphs are
-preserved on move records. Recursive annotation variations are intentionally
-reported as unsupported until ChessCore has a public move-tree model.
+preserved on move records. For games with alternatives, use
+`PGNSerializer().annotatedGame(from:)` to load the move tree and
+`ChessAnnotatedGameView(game:)` to browse it. ChessWorkbench and
+SwiftChessDemo both include the **Explore an Annotated Game** example.
 
 `PGNGame.finalStatus` reports the replayed final status. PGN import and export
 reject result markers that contradict terminal statuses ChessCore can prove,
