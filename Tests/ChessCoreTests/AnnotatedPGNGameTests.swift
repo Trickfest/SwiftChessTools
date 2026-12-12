@@ -25,7 +25,7 @@ import Testing
     }
     #expect(game.root.comments == ["whole game", "between tags", "introduction"])
     #expect(game.mainline.tagValue(for: "Site") == "Local")
-    #expect(children(of: game.root) == ["e4", "d4", "c4"])
+    try #require(children(of: game.root) == ["e4", "d4", "c4"])
     #expect(game.mainline.moveRecords.map(\.san) == ["e4", "e5", "Nf3"])
     let e4 = try #require(game.node(at: game.root.childIDs[0]))
     let d4 = try #require(game.node(at: game.root.childIDs[1]))
@@ -34,7 +34,7 @@ import Testing
     #expect(d4.leadingComments == ["branch"])
     #expect(d4.comments == ["branch", "[%future unknown]"])
     #expect(d4.nags.map(\.rawValue) == [14])
-    #expect(children(of: d4) == ["d5", "Nf6"])
+    try #require(children(of: d4) == ["d5", "Nf6"])
     let nf6 = try #require(game.node(at: d4.childIDs[1]))
     let c4 = try #require(nf6.childIDs.first)
     #expect(game.path(to: c4) == [game.rootID, d4.id, nf6.id, c4])
@@ -124,6 +124,79 @@ import Testing
     #expect(game.root.childIDs.count == depth + 1)
     let again = try serializer.annotatedGame(from: serializer.pgn(from: game))
     #expect(again.root.childIDs.count == depth + 1)
+}
+
+@Test func annotatedPGNDeepMoveTreeRestoresEveryBranchAndRoundTrips() throws {
+    // Build a legal 168-ply line, advancing pawns between knight shuffles
+    // to avoid fivefold repetition.
+    // Leave the f-file clear for the knights and reserve the h-pawns for the forks.
+    let shuffle = Array(repeating: ["Nf3", "Nf6", "Ng1", "Ng8"], count: 3).flatMap { $0 }
+    var line: [String] = []
+    for file in "abcdeg" {
+        line += shuffle + ["\(file)3", "\(file)6"]
+        line += shuffle + ["\(file)4", "\(file)5"]
+    }
+
+    // Each variation replaces an h-pawn move, then advances one ply before
+    // the next fork. Each closing parenthesis must restore its own h-pawn.
+    var pgn = ""
+    for (index, san) in line.enumerated() {
+        let preferred = index.isMultiple(of: 2) ? "h3" : "h6"
+        pgn += "\(preferred) (\(san) "
+    }
+    pgn += "{ tip } $2"
+    for index in line.indices.reversed() {
+        let reply = index.isMultiple(of: 2) ? "h5" : "h4"
+        pgn += ") { resume \(index + 1) } $1 \(reply)"
+    }
+
+    let serializer = PGNSerializer()
+    let expected = try serializer.game(from: line.joined(separator: " ") + " *")
+    let game = try serializer.annotatedGame(from: pgn + " *")
+    let exported = try serializer.pgn(from: game)
+    let again = try serializer.annotatedGame(from: exported)
+    for tree in [game, again] {
+        #expect(tree.nodes.count == 1 + 3 * line.count)
+        #expect(tree.mainline.moveRecords.map(\.san) == ["h3", "h5"])
+        var parent = tree.root
+        var path = [tree.rootID]
+        for (index, san) in line.enumerated() {
+            let ply = index + 1
+            let white = index.isMultiple(of: 2)
+            try #require(parent.childIDs.count == 2, "Expected a fork at ply \(ply)")
+            let preferred = try #require(tree.node(at: parent.childIDs[0]))
+            let alternative = try #require(tree.node(at: parent.childIDs[1]))
+            #expect(preferred.parentID == parent.id)
+            #expect(preferred.moveRecord?.ply == ply)
+            #expect(preferred.moveRecord?.san == (white ? "h3" : "h6"))
+            #expect(preferred.moveRecord?.comments == ["resume \(ply)"])
+            #expect(preferred.nags.map(\.rawValue) == [1])
+            try #require(preferred.childIDs.count == 1)
+            let reply = try #require(tree.node(at: preferred.childIDs[0]))
+            #expect(reply.parentID == preferred.id)
+            #expect(reply.moveRecord?.san == (white ? "h5" : "h4"))
+            #expect(reply.moveRecord?.ply == ply + 1)
+            #expect(reply.childIDs.isEmpty)
+
+            #expect(alternative.parentID == parent.id)
+            #expect(alternative.moveRecord?.san == san)
+            #expect(alternative.moveRecord?.ply == ply)
+            parent = alternative
+            path.append(parent.id)
+        }
+        #expect(parent.moveRecord?.ply == 168)
+        #expect(parent.childIDs.isEmpty)
+        #expect(parent.comments == ["tip"])
+        #expect(parent.nags.map(\.rawValue) == [2])
+        #expect(tree.path(to: parent.id) == path)
+        let replay = try tree.game(at: parent.id)
+        #expect(replay.moveHistory == expected.mainlineMoves)
+        #expect(replay.position == expected.finalPosition)
+        #expect(parent.position == replay.position)
+    }
+    #expect(again.nodes.map(\.position) == game.nodes.map(\.position))
+    #expect(again.nodes.map(\.moveRecord) == game.nodes.map(\.moveRecord))
+    #expect(try serializer.pgn(from: again) == exported)
 }
 
 @Test(arguments: [
