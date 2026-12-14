@@ -49,7 +49,7 @@ or declare it directly in `Package.swift`:
 dependencies: [
     .package(
         url: "https://github.com/Trickfest/SwiftChessTools.git",
-        from: "1.5.0"
+        from: "1.5.1"
     ),
 ]
 ```

@@ -7,6 +7,8 @@ release. Tagged releases use dated version headings.
 
 ## Unreleased
 
+## 1.5.1 - 2026-12-14
+
 - Validate FEN starting positions before replaying mainline or annotated PGNs.
   Invalid setups now fail with `PGNParsingError.invalidTag` and a typed
   `positionValidationError` in the context. This prevents crashes on duplicate
