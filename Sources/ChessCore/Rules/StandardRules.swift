@@ -48,11 +48,10 @@ public class StandardRules: Rules {
             return true
         }
 
-        let kingRays: Bitboard! = self.rays.orthogonal[kingSquare.bitboardMask]
-
-        if (kingRays & (bitboards.rook | bitboards.queen)
-            & bitboards.bitboard(for: position.state.turn.opposite) != Bitboard.zero)
-            && self.hasSlidingAttack(
+        if let kingRays = self.rays.orthogonal[kingSquare.bitboardMask],
+           kingRays & (bitboards.rook | bitboards.queen)
+            & bitboards.bitboard(for: position.state.turn.opposite) != Bitboard.zero,
+           self.hasSlidingAttack(
                 kingSquare: kingSquare,
                 turn: position.state.turn,
                 offsets: moveOffsets.orthogonal,

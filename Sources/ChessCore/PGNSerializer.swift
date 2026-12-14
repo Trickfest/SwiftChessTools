@@ -50,6 +50,10 @@ public struct PGNParsingContext: Equatable, Sendable, CustomStringConvertible {
     /// Source location associated with the failure, when available.
     public let location: PGNSourceLocation?
 
+    /// Why a syntactically valid FEN tag failed position validation.
+    /// Set only for a setup position rejected by `PGNParsingError.invalidTag`.
+    public fileprivate(set) var positionValidationError: PositionValidationError?
+
     /// Creates parser context.
     public init(
         gameIndex: Int? = nil,
@@ -102,7 +106,8 @@ public enum PGNParsingError: Error, Equatable, CustomStringConvertible, Localize
     /// A brace comment was not closed before the end of input.
     case unterminatedComment(PGNSourceLocation)
 
-    /// A tag pair is malformed.
+    /// A tag pair is malformed or its FEN describes an invalid position.
+    /// For the latter, inspect `PGNParsingContext.positionValidationError`.
     case invalidTag(PGNParsingContext)
 
     /// A result marker is not one of the PGN result values.
@@ -150,6 +155,9 @@ public enum PGNParsingError: Error, Equatable, CustomStringConvertible, Localize
         case let .unterminatedComment(location):
             return "Unterminated PGN comment at \(location)."
         case let .invalidTag(context):
+            if let error = context.positionValidationError {
+                return "Invalid PGN FEN at \(context): \(error.description)"
+            }
             return "Invalid PGN tag at \(context)."
         case let .invalidResultMarker(value, context):
             return "Invalid PGN result marker '\(value)' at \(context)."
@@ -472,7 +480,9 @@ public struct PGNGame: Equatable, Sendable {
 /// Parses, validates, and exports Portable Game Notation.
 ///
 /// The serializer is syntax-aware and rules-aware. It tokenizes PGN, parses tag
-/// pairs and movetext, then semantically replays SAN moves through `Game`.
+/// pairs and movetext, validates any FEN starting position, then replays
+/// SAN moves through `Game`. Both importers reject an invalid setup before
+/// replaying any moves in that game, even when there are no moves.
 /// Export validates manually constructed `PGNGame` values before producing
 /// deterministic reduced PGN text.
 ///
@@ -568,13 +578,15 @@ public final class PGNSerializer {
     ///
     /// Use this overload for FEN-backed games or position studies. Export will
     /// include setup tags when the initial position is not standard.
+    /// Throws `FENParsingError` for invalid move counters or
+    /// `PositionValidationError` for a structurally invalid starting position.
     public func game(
         initialPosition: Position,
         moves: [Move],
         tags: [PGNTagPair] = [],
         result: PGNResult = .unfinished
     ) throws -> PGNGame {
-        let game = Game(position: initialPosition)
+        let game = try self.gameForExport(from: initialPosition)
         var records: [PGNMoveRecord] = []
 
         for move in moves {
@@ -616,8 +628,10 @@ public final class PGNSerializer {
     /// Exports a PGN game in deterministic reduced export style, preserving
     /// move comments and NAGs when present.
     ///
-    /// Before exporting, the serializer replays the move records and checks the
-    /// stored final position, final status, and result for consistency.
+    /// Before exporting, the serializer validates the starting position, replays
+    /// the move records and checks the final position, status and result.
+    /// Invalid initial counters throw `FENParsingError`, and structural issues
+    /// throw `PositionValidationError`.
     public func pgn(from game: PGNGame, lineWidth: Int = 80) throws -> String {
         try self.validateSerializedGame(game)
         return formattedPGN(for: game, tokens: movetextTokens(for: game), lineWidth: lineWidth)
@@ -844,8 +858,20 @@ public final class PGNSerializer {
         PGNResult(terminalStatus: status)
     }
 
+    private func gameForExport(from position: Position) throws -> Game {
+        // Callers can supply an edited position without going through FEN import.
+        guard position.counter.halfMoves >= 0 else {
+            throw FENParsingError.invalidHalfmoveClock(String(position.counter.halfMoves))
+        }
+        guard position.counter.fullMoves > 0 else {
+            throw FENParsingError.invalidFullmoveNumber(String(position.counter.fullMoves))
+        }
+        try PositionValidator().validate(position)
+        return Game(position: position)
+    }
+
     private func validateSerializedGame(_ pgnGame: PGNGame) throws {
-        let game = Game(position: pgnGame.initialPosition)
+        let game = try self.gameForExport(from: pgnGame.initialPosition)
 
         for (offset, record) in pgnGame.moveRecords.enumerated() {
             let expectedPly = offset + 1
@@ -923,14 +949,14 @@ public final class PGNSerializer {
             return Self.standardInitialPosition
         }
 
+        var context = PGNParsingContext(gameIndex: gameIndex, token: fen)
         do {
-            return try self.fenSerializer.position(from: fen)
+            return try self.fenSerializer.validatedPosition(from: fen)
         } catch let error as FENParsingError {
-            throw PGNParsingError.fenParsingFailed(
-                fen,
-                error,
-                PGNParsingContext(gameIndex: gameIndex, token: fen)
-            )
+            throw PGNParsingError.fenParsingFailed(fen, error, context)
+        } catch let error as PositionValidationError {
+            context.positionValidationError = error
+            throw PGNParsingError.invalidTag(context)
         }
     }
 

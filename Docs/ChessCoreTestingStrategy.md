@@ -43,6 +43,8 @@ cases should be synthetic or hand-authored.
   promotion, underpromotion mate, castling checks for both colors, and parser
   failures. Targeted stress fixtures also round-trip every legal move through
   SAN in ambiguity-heavy, en-passant, castling, and promotion-heavy positions.
+- Setup tests cover FEN syntax, structural errors before mainline and annotated
+  replay, failure in the second game of a database, and custom positions on export.
 - PGN tests cover validated import/export, multi-game parsing, FEN-backed games,
   UTF-8 BOM input, `%` escape lines, sparse tag rosters, odd and repeated tag
   names, escaped tag strings, empty/brace/semicolon comments, comments around

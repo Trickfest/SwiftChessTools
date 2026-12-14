@@ -36,11 +36,26 @@ ChessCore only rejects result contradictions it can prove. Claimable draws, such
 as fifty-move or threefold-repetition claims, remain ongoing until claimed and
 therefore may still be exported or imported with any PGN result marker.
 
-Setup `FEN` tags use syntax-only FEN parsing before SAN replay. If an application
-requires the stricter structural checks from `PositionValidator`, validate
-`PGNGame.initialPosition` separately. For compatibility with real-world PGN
-dialects, an available `FEN` tag is used as the setup position even when the
-`SetUp` tag is omitted; `SetUp "1"` without `FEN` is rejected.
+## Setup positions
+
+The mainline and annotated readers use a `FEN` tag even if `SetUp` is omitted.
+`[SetUp "1"]` requires a `FEN` tag. Both readers run `PositionValidator` before
+replaying any moves in that game, even when the movetext is just a result.
+Earlier versions could accept an invalid setup or fail during replay.
+
+- Malformed FEN syntax still throws `PGNParsingError.fenParsingFailed`.
+- A well-formed FEN with an invalid position throws `PGNParsingError.invalidTag`.
+  The context's `positionValidationError` contains the issues, such as missing
+  kings or impossible castling rights. Its `token` contains the FEN.
+- A failed database import returns no partial list. The context's zero-based
+  `gameIndex` identifies the offending game.
+
+Export also checks custom starting positions, including those in manually
+constructed `PGNGame` values. A negative halfmove clock or a fullmove number
+below one throws `FENParsingError`. Structural issues, including duplicate
+castling rights, throw `PositionValidationError`.
+For a board editor that needs to load incomplete positions, use
+`FENSerializer().position(from:)` for syntax-only parsing.
 
 ## Annotated games
 

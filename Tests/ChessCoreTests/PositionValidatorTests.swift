@@ -53,6 +53,16 @@ func positionValidatorAcceptsPlayablePositions(fen: String) throws {
             .multipleKings(.white, count: 2),
         ]
     )
+
+    // The inactive king is normally checked for attacks during validation.
+    expectValidationIssues(
+        for: "4k3/8/8/8/8/8/8/K3K3 b - - 0 1",
+        [.multipleKings(.white, count: 2)]
+    )
+    expectValidationIssues(
+        for: "4k2k/8/8/8/8/8/8/4K3 w - - 0 1",
+        [.multipleKings(.black, count: 2)]
+    )
 }
 
 @Test func positionValidatorReportsPawnsOnInvalidRanks() throws {

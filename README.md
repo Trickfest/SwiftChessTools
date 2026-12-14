@@ -167,10 +167,12 @@ let finalFEN = FENSerializer().fen(from: pgnGame.finalPosition)
 let exported = try PGNSerializer().pgn(from: pgnGame)
 ```
 
-Use `games(from:)` for PGN database text containing multiple games. FEN-backed
-PGNs with `[SetUp "1"]` and `[FEN "..."]` are supported. Comments, including
-Lichess clock and evaluation comments, and numeric annotation glyphs are
-preserved on move records. For games with alternatives, use
+Use `games(from:)` for PGN database text containing multiple games. Both the
+mainline and annotated readers [validate FEN starting positions](Docs/PGN.md#setup-positions)
+before replaying moves. This also applies to games with no moves.
+
+Move records preserve numeric annotation glyphs and comments, including
+Lichess clock and evaluation comments. For games with alternatives, use
 `PGNSerializer().annotatedGame(from:)` to load the move tree and
 `ChessAnnotatedGameView(game:)` to browse it. ChessWorkbench and
 SwiftChessDemo 1.11.0 both include the **Explore an Annotated Game** example.

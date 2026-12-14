@@ -28,11 +28,10 @@ class KingMoveGenerator: StepMoveGenerator {
             position.board.bitboards.bitboard(for: position.state.turn.opposite)
             & position.board.bitboards.king
 
-        guard mask != Int64.zero else {
+        let square = Square(bitboardMask: mask)
+        guard square.isValid else {
             return destinations
         }
-
-        let square = Square(bitboardMask: mask)
 
         return
             destinations
@@ -58,6 +57,7 @@ class KingMoveGenerator: StepMoveGenerator {
         ]
 
         for castling in castlingRights {
+            guard let emptyFiles = shouldBeEmpty[castling.kind] else { continue }
             let rookFile = castling.kind == .queen ? 0 : 7
             guard position.board[Square(file: rookFile, rank: rank)]
                 == Piece(kind: .rook, color: position.state.turn)
@@ -65,18 +65,13 @@ class KingMoveGenerator: StepMoveGenerator {
                 continue
             }
 
-            let isEmpty = shouldBeEmpty[castling.kind]!
-                .map {
-                    let square = Square(file: $0, rank: rank)
-                    return (position.board.bitboards.white | position.board.bitboards.black)
-                        & square.bitboardMask == Int64.zero
-                }
-                .reduce(true) { $0 && $1 }
+            let isEmpty = emptyFiles.allSatisfy { file in
+                position.board[Square(file: file, rank: rank)] == nil
+            }
 
-            if isEmpty {
-                let file = castling.kind == .queen ? 2 : 6
-                let square = Square(file: file, rank: rank)
-                squares.append(square)
+            let destination = Square(file: castling.kind == .queen ? 2 : 6, rank: rank)
+            if isEmpty && !squares.contains(destination) {
+                squares.append(destination)
             }
         }
 

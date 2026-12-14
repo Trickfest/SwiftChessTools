@@ -51,16 +51,8 @@ public struct Square: Hashable, Sendable {
     // MARK: Initializers
 
     init(bitboardMask: Bitboard) {
-        self.bitboardMask = bitboardMask
-        let mask = bitboardMask
-        guard mask != 0 else {
-            self.index = -1
-            self.isValid = false
-            return
-        }
-
-        self.index = (UInt64.bitWidth - 1) - mask.leadingZeroBitCount
-        self.isValid = true
+        // A piece mask from an unfinished board may describe zero or several squares.
+        self.init(index: bitboardMask.nonzeroBitCount == 1 ? bitboardMask.trailingZeroBitCount : -1)
     }
 
     /// Creates a square from its zero-based board index.

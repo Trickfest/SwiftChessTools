@@ -591,7 +591,9 @@ FEN:
 [FEN "4k3/8/8/8/8/8/P7/4K3 w - - 0 1"]
 ```
 
-Parse them normally:
+Both PGN readers validate the setup before replaying moves. The side to move
+may be in check. A missing king, extra king, or check against the inactive
+king makes the setup invalid.
 
 ```swift
 let game = try PGNSerializer().game(from: fenBackedPGN)
@@ -685,6 +687,12 @@ Handle PGN failures with context:
 ```swift
 do {
     _ = try PGNSerializer().game(from: pgnText)
+} catch PGNParsingError.invalidTag(let context) {
+    if let error = context.positionValidationError {
+        print("Invalid starting position at \(context). \(error)")
+    } else {
+        print("Malformed tag at \(context)")
+    }
 } catch PGNParsingError.unsupportedRecursiveVariation(let context) {
     print("This linear import encountered a variation at \(context)")
 } catch PGNParsingError.resultMismatch(let tag, let movetext, let context) {

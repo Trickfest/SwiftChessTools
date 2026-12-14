@@ -7,6 +7,15 @@ release. Tagged releases use dated version headings.
 
 ## Unreleased
 
+- Validate FEN starting positions before replaying mainline or annotated PGNs.
+  Invalid setups now fail with `PGNParsingError.invalidTag` and a typed
+  `positionValidationError` in the context. This prevents crashes on duplicate
+  kings and incorrect results for empty boards. Thanks to
+  [Bradford Bolin](https://github.com/bradfordbolin/SwiftChessTools/commit/c9cc016da38e74b122c1f891000902054d5be171)
+  for the original fix and regression tests.
+- Reject invalid custom starting positions on PGN export. Make check detection
+  and castling move generation safe on partially edited boards.
+
 ## 1.5.0 - 2026-11-30
 
 - Add annotated PGN import and export, including nested alternative lines,

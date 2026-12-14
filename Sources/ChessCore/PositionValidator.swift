@@ -21,7 +21,7 @@ public enum PositionValidationIssue: Hashable, Sendable, CustomStringConvertible
     /// A pawn appears on the first or eighth rank.
     case pawnOnInvalidRank(Square)
 
-    /// A castling right is impossible for the current board placement.
+    /// A castling right is duplicated or impossible for the current board placement.
     case invalidCastlingRight(Piece)
 
     /// The en-passant target is impossible for the current board placement.
@@ -129,13 +129,16 @@ public struct PositionValidator: Sendable {
     public func issues(in position: Position) -> [PositionValidationIssue] {
         var issues: [PositionValidationIssue] = []
         let pieces = position.board.enumeratedPieces()
+        var hasOneKingPerSide = true
 
         for color in [PieceColor.white, .black] {
             let kingCount = pieces.filter { $0.1 == Piece(kind: .king, color: color) }.count
             if kingCount == 0 {
                 issues.append(.missingKing(color))
+                hasOneKingPerSide = false
             } else if kingCount > 1 {
                 issues.append(.multipleKings(color, count: kingCount))
+                hasOneKingPerSide = false
             }
         }
 
@@ -143,10 +146,11 @@ public struct PositionValidator: Sendable {
             .filter { $0.1.kind == .pawn && ($0.0.rank == 0 || $0.0.rank == 7) }
             .map { .pawnOnInvalidRank($0.0) }
 
-        for right in position.state.castlingRights
-            where !self.isValidCastlingRight(right, in: position)
-        {
-            issues.append(.invalidCastlingRight(right))
+        var seenRights = Set<Piece>()
+        for right in position.state.castlingRights {
+            if !seenRights.insert(right).inserted || !self.isValidCastlingRight(right, in: position) {
+                issues.append(.invalidCastlingRight(right))
+            }
         }
 
         if let enPassant = position.state.enPassant,
@@ -155,10 +159,13 @@ public struct PositionValidator: Sendable {
             issues.append(.invalidEnPassantTarget(enPassant))
         }
 
-        var inactiveTurnPosition = position
-        inactiveTurnPosition.state.turn = position.state.turn.opposite
-        if StandardRules().isCheck(in: inactiveTurnPosition) {
-            issues.append(.inactiveKingInCheck(position.state.turn.opposite))
+        // Keep independent diagnostics, but only check attacks on a playable pair of kings.
+        if hasOneKingPerSide {
+            var inactiveTurnPosition = position
+            inactiveTurnPosition.state.turn = position.state.turn.opposite
+            if StandardRules().isCheck(in: inactiveTurnPosition) {
+                issues.append(.inactiveKingInCheck(position.state.turn.opposite))
+            }
         }
 
         return issues

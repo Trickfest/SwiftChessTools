@@ -1,8 +1,17 @@
 # Third-Party Notices
 
-SwiftChessTools is an independent project. Early versions draw on source
-material, ideas, and implementation approaches from the MIT-licensed projects
-listed below.
+SwiftChessTools is an independent project. The following notices acknowledge
+source contributions, upstream projects, and bundled assets.
+
+## PGN setup validation
+
+[Bradford Bolin (@bradfordbolin)](https://github.com/bradfordbolin) contributed
+the original approach and two regression cases through his MIT-licensed
+[Chess Coach fork](https://github.com/bradfordbolin/SwiftChessTools/releases/tag/chesscoach-v1.1.0-r1).
+His [repair](https://github.com/bradfordbolin/SwiftChessTools/commit/c9cc016da38e74b122c1f891000902054d5be171)
+validates setup FENs before constructing a game and skips the inactive king
+check when either side has a missing or duplicate king. SwiftChessTools adapts
+the fix for its existing error API and extends the tests to annotated games.
 
 ## ChessKit
 

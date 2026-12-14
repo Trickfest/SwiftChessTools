@@ -228,6 +228,26 @@ import Testing
     )
 }
 
+@Test func editedPositionWithDuplicateKingsHasNoUniqueKingToCheck() throws {
+    let position = try FENSerializer().position(from: "4k3/8/8/8/8/8/8/K3K3 w - - 0 1")
+    let game = Game(position: position)
+    #expect(!game.isCheck)
+    #expect(!game.isCheckmate)
+}
+
+@Test func editedPositionGeneratesEachValidCastleOnlyOnce() throws {
+    var position = try FENSerializer().position(from: "4k3/8/8/8/8/8/8/R3K2R w Q - 0 1")
+    let invalidRight = Piece(kind: .rook, color: .white)
+    let repeatedRight = Piece(kind: .queen, color: .white)
+    position.state.castlingRights += [invalidRight, repeatedRight]
+    #expect(PositionValidator().issues(in: position) == [
+        .invalidCastlingRight(invalidRight), .invalidCastlingRight(repeatedRight),
+    ])
+    let moves = Game(position: position).legalMoves.map(\.description)
+    #expect(moves.filter { $0 == "e1c1" }.count == 1)
+    #expect(!moves.contains("e1g1"))
+}
+
 @Test func castlingIsRejectedWhileKingIsInKnightCheck() throws {
     expectLegalMoves(
         in: "4k3/8/8/8/8/5n2/8/R3K2R w KQ - 0 1",

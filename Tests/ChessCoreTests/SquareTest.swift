@@ -70,6 +70,14 @@ import Testing
     #expect(invalidIndex.description == "-")
 }
 
+@Test func bitboardSquareRequiresExactlyOneBit() {
+    for mask in [Bitboard.zero, Bitboard(3), Bitboard(1) | (Bitboard(1) << 63)] {
+        let square = Square(bitboardMask: mask)
+        #expect(!square.isValid)
+        #expect(square.bitboardMask == .zero)
+    }
+}
+
 @Test func bitboardSquareSupportsTheSignBitSquare() {
     let h8 = Square(bitboardMask: Bitboard(1) << 63)
 
