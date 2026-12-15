@@ -362,7 +362,7 @@ private extension PieceColor {
     }
 }
 
-private extension PieceKind {
+extension PieceKind {
     var accessibilityName: String {
         switch self {
         case .king:

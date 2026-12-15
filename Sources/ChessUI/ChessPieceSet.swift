@@ -37,6 +37,9 @@ public enum ChessPieceSet: String, CaseIterable, Identifiable, Sendable {
     /// Original monochrome Sports pieces generated for SwiftChessTools.
     case sportsMonochrome
 
+    /// Ivory and ebony Staunton pieces with gold accents.
+    case classicStaunton
+
     /// Stable identifier for picker and list usage.
     public var id: String { rawValue }
 
@@ -65,6 +68,8 @@ public enum ChessPieceSet: String, CaseIterable, Identifiable, Sendable {
             "Blueprint Monochrome"
         case .sportsMonochrome:
             "Sports Monochrome"
+        case .classicStaunton:
+            "Classic Staunton"
         }
     }
 
@@ -87,7 +92,7 @@ public enum ChessPieceSet: String, CaseIterable, Identifiable, Sendable {
     /// Override individual sets on ``ChessBoardModel/pieceRenderingScaleOverrides``.
     public var renderingScale: CGFloat {
         switch self {
-        case .sashiteMerida:
+        case .sashiteMerida, .classicStaunton:
             0.80
         default:
             0.85

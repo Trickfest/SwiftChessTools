@@ -47,6 +47,7 @@ import ChessCore
         .circuitBoardMonochrome,
         .blueprintMonochrome,
         .sportsMonochrome,
+        .classicStaunton,
     ])
 
     for pieceSet in ChessPieceSet.availableSets {
@@ -68,12 +69,24 @@ import ChessCore
     }
 }
 
-@Test func sashiteMeridaUsesItsTunedRenderingScale() {
-    #expect(ChessPieceSet.sashiteMerida.renderingScale == 0.80)
-
-    for pieceSet in ChessPieceSet.availableSets where pieceSet != .sashiteMerida {
-        #expect(pieceSet.renderingScale == 0.85)
+@Test func builtInPieceSetsUseTheirTunedRenderingScales() {
+    let smaller: Set<ChessPieceSet> = [.sashiteMerida, .classicStaunton]
+    for pieceSet in ChessPieceSet.availableSets {
+        #expect(pieceSet.renderingScale == (smaller.contains(pieceSet) ? 0.80 : 0.85))
     }
+}
+
+@Test func classicStauntonIsAnIndependentPresetWithMeridaStillTheDefault() {
+    let model = ChessBoardModel()
+    #expect(model.pieceSet == .sashiteMerida)
+    #expect(ChessPieceSet.classicStaunton.displayName == "Classic Staunton")
+    #expect(ChessPieceSet(rawValue: "classicStaunton") == .classicStaunton)
+    model.pieceSet = .classicStaunton
+    model.pieceRenderingScaleOverrides[.classicStaunton] = 0.74
+    #expect(model.effectiveRenderingScale(for: model.pieceSet) == 0.74)
+    #expect(model.effectiveRenderingScale(for: .sashiteMerida) == 0.80)
+    model.pieceRenderingScaleOverrides[.classicStaunton] = nil
+    #expect(model.effectiveRenderingScale(for: model.pieceSet) == 0.80)
 }
 
 @Test func pieceScaleOverridesArePerSetAndPerBoard() {
@@ -407,9 +420,12 @@ import ChessCore
 
     model.clearHint()
     model.hint("e4", for: 0.02)
-    try await Task.sleep(for: .milliseconds(50))
-    for _ in 0..<100 where !model.hintedSquares.isEmpty {
-        await Task.yield()
+    #expect(model.hintedSquares == [BoardSquare(row: 3, column: 4)])
+    // Snapshot rendering can occupy the main actor before the cleanup task
+    // starts its timer. Yield real time and stop as soon as the hint clears.
+    for _ in 0..<100 {
+        if model.hintedSquares.isEmpty { break }
+        try await Task.sleep(for: .milliseconds(10))
     }
     #expect(model.hintedSquares.isEmpty)
 }

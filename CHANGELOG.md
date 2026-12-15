@@ -5,7 +5,26 @@ All notable changes to SwiftChessTools should be documented in this file.
 Entries stay under `Unreleased` until they are assigned to a planned or tagged
 release. Tagged releases use dated version headings.
 
-## Unreleased
+## 1.6.0 - 2026-12-15
+
+- Added `ChessPieceSet.classicStaunton` with twelve bundled ivory and ebony
+  vector images at an 80% default size. Sashite Merida remains the default.
+  Pickers using `availableSets` include it automatically.
+- **Source compatibility** — If your app switches over all seven previous
+  `ChessPieceSet` cases without a fallback, add `case .classicStaunton` or
+  a `default` branch before rebuilding.
+- Added `ChessAnnotatedGameView(game:pieceSet:keyboardShortcutsEnabled:)` so
+  a study can change its bundled pieces without losing the selected variation.
+- Fixed arrow-key navigation in an annotated game when iPadOS opens the
+  study without assigning keyboard focus. Shortcuts remain opt-in.
+- Added `ChessPieceArtwork` and `.chessPieceArtwork(_:)` to ChessUI. Apps can
+  supply images for any combination of piece kinds and colors, with optional
+  sizing and per-piece fallback to the selected preset. This works on boards,
+  in drags and animations, in promotion choices and in annotated games.
+  Thanks to [Ronald Suwandi (@ronaldsuwandi)](https://github.com/ronaldsuwandi)
+  for the per-piece fallback idea in [ChessboardKit PR #8](https://github.com/rohanrhu/ChessboardKit/pull/8).
+- Added a custom queen example to ChessWorkbench. [SwiftChessDemo 1.15.0](https://github.com/Trickfest/SwiftChessDemo/tree/v1.15.0#custom-piece-artwork)
+  demonstrates its own Prism set and a knights-only override.
 
 ## 1.5.1 - 2026-12-14
 

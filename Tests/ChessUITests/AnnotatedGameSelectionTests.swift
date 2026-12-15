@@ -6,6 +6,21 @@ import Testing
 
 @MainActor
 struct AnnotatedGameSelectionTests {
+    @Test func studyPresetCanChangeWhileBrowsingAnAlternative() throws {
+        let game = try PGNSerializer().annotatedGame(from: "1. e4 e5 (1... c5 2. Nf3) *")
+        let selection = AnnotatedGameSelection(game: game, pieceSet: .classicStaunton)
+        selection.next()
+        let alternative = try #require(selection.node.childIDs.last)
+        selection.select(alternative)
+        #expect(selection.board.pieceSet == .classicStaunton)
+        selection.board.pieceSet = .sashiteMerida
+        #expect(selection.node.id == alternative)
+        #expect(selection.node.moveRecord?.san == "c5")
+        selection.next()
+        #expect(selection.node.moveRecord?.san == "Nf3")
+        #expect(selection.board.pieceSet == .sashiteMerida)
+    }
+
     @Test func followsChosenLineAndReplacesEveryPositionAnnotation() throws {
         let study = try PGNSerializer().annotatedGame(from: """
             {Introduction.} 1. e4 e5 {Open game. [%eval 0.23,12] [%cal Ge5d4] [%clk 0:04:58]}

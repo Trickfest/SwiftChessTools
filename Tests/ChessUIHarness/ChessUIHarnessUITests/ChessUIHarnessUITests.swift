@@ -300,6 +300,29 @@ final class ChessUIHarnessUITests: XCTestCase {
         add(attachment)
     }
 
+    func testCustomKnightsKeepAccessibleMovesAndUnderpromotion() {
+        let original = square("g1").screenshot().pngRepresentation
+        let frame = square("g1").frame
+        app.terminate()
+        app.launchEnvironment["CHESS_UI_HARNESS_CUSTOM_KNIGHTS"] = "1"
+        app.launch()
+        XCTAssertEqual(square("g1").frame, frame)
+        XCTAssertTrue(square("g1").label.contains("White knight, g1"))
+        XCTAssertNotEqual(square("g1").screenshot().pngRepresentation, original)
+        dragSquare("g1", to: "f3")
+        waitForLabel("g1f3", in: element("Harness.lastMove"))
+        XCTAssertTrue(square("f3").label.contains("White knight, f3"))
+        app.buttons["Harness.promotionScenario"].tap()
+        tapSquare("e7")
+        tapSquare("e8")
+        let knight = app.buttons["ChessUI.promotion.knight"]
+        XCTAssertTrue(knight.waitForExistence(timeout: 2))
+        XCTAssertEqual(knight.label, "Promote to knight")
+        knight.tap()
+        waitForLabel("e7e8n", in: element("Harness.lastMove"))
+        XCTAssertTrue(square("e8").label.contains("White knight, e8"))
+    }
+
     func testSmallArtworkPreservesSquareFramesDragAndPromotion() {
         let originalFrame = square("e2").frame
         app.terminate()

@@ -15,6 +15,24 @@ import ChessUI
 import ChessCore
 
 @MainActor
+@Test func customArtworkWorksThroughThePublicBoardAndStudyAPIs() throws {
+    let model = ChessBoardModel()
+    let study = try PGNSerializer().annotatedGame(from: "1. e4 e5 (1... c5) *")
+    let artwork = ChessPieceArtwork(renderingScale: 0.82) { piece in
+        guard piece.kind == .knight else { return nil }
+        return Image(systemName: piece.color == .white ? "star" : "star.fill")
+    }
+
+    _ = ChessBoardView(model: model).onMove { _ in }.chessPieceArtwork(artwork)
+    _ = ChessAnnotatedGameView(game: study).chessPieceArtwork(artwork)
+    _ = ChessAnnotatedGameView(game: study, pieceSet: .classicStaunton, keyboardShortcutsEnabled: true)
+        .chessPieceArtwork(artwork)
+    _ = ChessBoardView(model: model).chessPieceArtwork(nil)
+    #expect(model.pieceSet == .sashiteMerida)
+    #expect(model.pieceRenderingScaleOverrides.isEmpty)
+}
+
+@MainActor
 @Test func historyPresentationAPIsArePubliclyUsable() throws {
     let timeline = try GameTimeline()
     let model = ChessBoardModel()

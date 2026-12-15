@@ -192,19 +192,22 @@ final class ChessWorkbenchUITests: XCTestCase {
         tapSquare(to)
     }
 
+    private func revealDisplayControl(_ control: XCUIElement) {
+        // Accessibility queries also find controls below the inspector viewport.
+        for _ in 0..<6 {
+            if control.isHittable { break }
+            app.scrollViews.firstMatch.scroll(byDeltaX: 0, deltaY: -300)
+        }
+        waitForHittable(control)
+    }
+
     func testPieceSizeSliderUpdatesAndRestoresDefault() {
         let slider = element("Workbench.pieceSizeSlider")
         assertExists(slider)
         let value = element("Workbench.pieceSizeValue")
         waitForValue("85%", in: value)
         let originalFrame = square("d3").frame
-        // Coordinate gestures need the slider within the visible inspector.
-        // AX queries also find controls below the scroll viewport.
-        for _ in 0..<6 {
-            if slider.isHittable { break }
-            app.scrollViews.firstMatch.scroll(byDeltaX: 0, deltaY: -300)
-        }
-        waitForHittable(slider)
+        revealDisplayControl(slider)
         // Native macOS sliders do not support XCTest's normalized AX adjustment
         // on Xcode 27. Click the minimum end of the track instead.
         slider.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.5)).click()
@@ -213,6 +216,26 @@ final class ChessWorkbenchUITests: XCTestCase {
         XCTAssertEqual(square("d3").frame.height, originalFrame.height, accuracy: 0.5)
         element("Workbench.resetPieceSize").click()
         waitForValue("85%", in: value)
+    }
+
+    func testCustomQueensPreserveTheBoardAndHistory() {
+        let toggle = element("Workbench.customQueens")
+        assertExists(toggle)
+        revealDisplayControl(toggle)
+        let queen = square("d3")
+        let original = queen.screenshot().pngRepresentation
+        let frame = queen.frame
+        toggle.click()
+        XCTAssertTrue(queen.label.contains("White queen, d3"))
+        XCTAssertEqual(queen.frame, frame)
+        XCTAssertNotEqual(queen.screenshot().pngRepresentation, original)
+        playMove("d3", "d7")
+        waitForFEN(Self.queenD7FEN)
+        toggle.click()
+        waitForTimeline(ply: 1, count: 1)
+        XCTAssertTrue(square("d7").label.contains("White queen, d7"))
+        navigation("start").click()
+        waitForFEN(Self.startingFEN)
     }
 
     func testPieceSetPickerSelectsEveryBuiltInSet() {

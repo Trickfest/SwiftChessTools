@@ -22,6 +22,11 @@ struct ContentView: View {
 }
 
 private struct WorkbenchView: View {
+    // A partial set also lets us exercise promotion and study rendering on Mac.
+    private static let crownQueens = ChessPieceArtwork { piece in
+        guard piece.kind == .queen else { return nil }
+        return Image(systemName: piece.color == .white ? "crown" : "crown.fill")
+    }
     private static let startingPosition = "5k2/1P2bn2/8/8/8/3Q4/3K4/8 w - - 0 1"
     private static let bestArrow = ChessBoardArrow(
         from: "d3",
@@ -42,6 +47,7 @@ private struct WorkbenchView: View {
     @State private var fen = Self.startingPosition
     @State private var didCopyFEN = false
     @State private var pieceSet = ChessPieceSet.artDecoMonochrome
+    @State private var usesCrownQueens = false
     @State private var boardTheme = ChessBoardTheme.artDecoMonochrome
     @State private var coordinateLabelMode = WorkbenchCoordinateLabelMode.inside
     @State private var evaluationSample = WorkbenchEvaluationSample.whiteEdge
@@ -94,6 +100,7 @@ private struct WorkbenchView: View {
             inspectorPane
                 .frame(width: 300)
         }
+        .chessPieceArtwork(usesCrownQueens ? Self.crownQueens : nil)
         .background {
             LinearGradient(
                 colors: [
@@ -468,6 +475,9 @@ private struct WorkbenchView: View {
                     }
                     .accessibilityValue(pieceSet.displayName)
                 }
+
+                Toggle("Custom queen symbols", isOn: $usesCrownQueens)
+                    .accessibilityIdentifier("Workbench.customQueens")
 
                 HStack {
                     Text("Piece size")

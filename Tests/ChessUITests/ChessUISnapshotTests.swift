@@ -18,6 +18,172 @@ import Testing
 import ChessCore
 import ChessUI
 
+/// A conspicuous 2:1 image makes a missing, stretched, or mis-sized
+/// replacement distinguishable from any of the bundled chess pieces.
+@MainActor
+private func artworkMarker() throws -> Image {
+    let renderer = ImageRenderer(content: Color(red: 1, green: 0, blue: 1).frame(width: 40, height: 20))
+    return Image(decorative: try #require(renderer.cgImage), scale: 1)
+}
+
+private struct RGBABitmap {
+    let width: Int
+    let height: Int
+    let pixels: [UInt8]
+
+    func hasMarker(x: Int, y: Int) -> Bool {
+        guard (0..<width).contains(x), (0..<height).contains(y) else { return false }
+        let i = (y * width + x) * 4
+        return pixels[i] > 204 && pixels[i + 1] < 51 && pixels[i + 2] > 204
+    }
+
+    // Compare white-bottom boards using the snapshots' channel tolerance
+    // for antialiased edges. Even one larger difference counts as a change.
+    func changedSquares(from other: Self) throws -> Set<BoardSquare> {
+        try #require(width == other.width && height == other.height && width == height && width % 8 == 0)
+        let side = width / 8
+        var changed = Set<BoardSquare>()
+        for y in 0..<height {
+            for x in 0..<width {
+                let i = (y * width + x) * 4
+                if (i..<(i + 4)).contains(where: { abs(Int(pixels[$0]) - Int(other.pixels[$0])) > 3 }) {
+                    changed.insert(BoardSquare(row: 7 - y / side, column: x / side))
+                }
+            }
+        }
+        return changed
+    }
+}
+
+@MainActor
+private func artworkBitmap(_ model: ChessBoardModel, _ artwork: ChessPieceArtwork?) throws -> RGBABitmap {
+    let view = ChessBoardView(model: model).chessPieceArtwork(artwork).frame(width: 320, height: 320)
+    return try rgbaBitmap(from: renderPNG(view, size: CGSize(width: 320, height: 320)))
+}
+
+@MainActor
+@Test func classicStauntonDrawsEveryOccupiedSquare() throws {
+    // A raw SwiftPM catalog can contain the SVG files even if named image
+    // lookup fails. Verify the actual board, independently of its rasterizer.
+    let model = ChessBoardModel(fen: initialFEN, boardTheme: .classicGreen, pieceSet: .classicStaunton)
+    model.size = 320
+    let start = try artworkBitmap(model, nil)
+    try #require(model.setFEN(emptyFEN))
+    let empty = try artworkBitmap(model, nil)
+    let occupied = [0, 1, 6, 7].flatMap { row in (0..<8).map { BoardSquare(row: row, column: $0) } }
+    #expect(try start.changedSquares(from: empty) == Set(occupied))
+}
+
+@MainActor
+@Test func customKnightUsesItsOwnScaleAndPreservesEveryFallbackSquare() throws {
+    let model = ChessBoardModel(fen: initialFEN, boardTheme: .classicGreen, pieceSet: .classicStaunton,
+                                pieceRenderingScaleOverrides: [.classicStaunton: 0.90])
+    model.size = 320
+    let marker = try artworkMarker()
+    let whiteKnight = Piece(kind: .knight, color: .white)
+    let original = try artworkBitmap(model, nil)
+    let replacement = ChessPieceArtwork(renderingScale: 0.50) { $0 == whiteKnight ? marker : nil }
+    let partial = try artworkBitmap(model, replacement)
+
+    // A 40pt square must display a centered 20 x 10 image on b1 and g1.
+    for x in [60, 260] {
+        #expect(partial.hasMarker(x: x, y: 300))
+        #expect(partial.hasMarker(x: x + 8, y: 300))
+        #expect(!partial.hasMarker(x: x + 12, y: 300))
+        #expect(!partial.hasMarker(x: x, y: 307))
+    }
+    #expect(try partial.changedSquares(from: original) == [
+        BoardSquare(row: 0, column: 1), BoardSquare(row: 0, column: 6)
+    ])
+
+    let inherited = ChessPieceArtwork { $0 == whiteKnight ? marker : nil }
+    let larger = try artworkBitmap(model, inherited)
+    #expect(larger.hasMarker(x: 76, y: 300))
+    model.perspective = .black
+    let flipped = try artworkBitmap(model, inherited)
+    #expect(flipped.hasMarker(x: 60, y: 20))
+    #expect(!flipped.hasMarker(x: 60, y: 300))
+    model.perspective = .white
+    let empty = try artworkBitmap(model, ChessPieceArtwork { _ in nil })
+    let restored = try artworkBitmap(model, nil)
+    #expect(try empty.changedSquares(from: original).isEmpty)
+    #expect(try restored.changedSquares(from: original).isEmpty)
+}
+
+@MainActor
+@Test(arguments: [PieceColor.white, .black])
+func customPromotionUsesPawnColorAndFallsBackPerChoice(color: PieceColor) throws {
+    let white = color == .white
+    let model = ChessBoardModel(fen: white ? "7k/4P3/8/8/8/8/8/4K3 w - - 0 1" : "4k3/8/8/8/8/8/4p3/7K b - - 0 1",
+                                perspective: color.opposite)
+    model.size = 320
+    model.presentPromotionPicker(piece: Piece(kind: .pawn, color: color),
+                                 sourceSquare: white ? "e7" : "e2", targetSquare: white ? "e8" : "e1",
+                                 baseMove: try Move(string: white ? "e7e8" : "e2e1"))
+    let marker = try artworkMarker()
+    let choices: [PieceKind] = [.queen, .rook, .bishop, .knight]
+    for kind in choices {
+        let artwork = ChessPieceArtwork(renderingScale: 0.5) {
+            $0 == Piece(kind: kind, color: color) ? marker : nil
+        }
+        let bitmap = try artworkBitmap(model, artwork)
+        for (candidate, x) in zip(choices, [61, 127, 193, 259]) {
+            #expect(bitmap.hasMarker(x: x, y: 160) == (candidate == kind))
+            #expect(!bitmap.hasMarker(x: x + 13, y: 160))
+        }
+    }
+}
+
+@MainActor
+@Test func customArtworkFollowsAnAnimatedMoveAndStaysScopedToItsBoard() throws {
+    let marker = try artworkMarker()
+    let artwork = ChessPieceArtwork { $0.kind == .knight ? marker : nil }
+    let model = ChessBoardModel(fen: initialFEN, moveAnimationDuration: 5)
+    model.size = 320
+    let game = Game()
+    let move = try Move(string: "g1f3")
+    game.apply(move: move)
+    model.setFEN(FENSerializer().fen(from: game.position), animatedMove: move)
+    // ImageRenderer draws the moving overlay at its source before animation.
+    let moving = try artworkBitmap(model, artwork)
+    #expect(moving.hasMarker(x: 260, y: 300))
+    #expect(!moving.hasMarker(x: 220, y: 220))
+    model.movingPiece = nil
+    let boards = HStack(spacing: 0) {
+        ChessBoardView(model: model)
+        ChessBoardView(model: model).chessPieceArtwork(nil)
+    }
+    .chessPieceArtwork(artwork)
+    let bitmap = try rgbaBitmap(from: renderPNG(boards, size: CGSize(width: 640, height: 320)))
+    #expect(bitmap.hasMarker(x: 220, y: 220))
+    #expect(!bitmap.hasMarker(x: 260, y: 300))
+    #expect(!bitmap.hasMarker(x: 540, y: 220))
+}
+
+@MainActor
+@Test func customRookFollowsCastlingCaptureAndHistoryOnSmallOutsideBoard() throws {
+    let marker = try artworkMarker()
+    let artwork = ChessPieceArtwork { $0.kind == .rook ? marker : nil }
+    let position = try FENSerializer().position(from: "4k3/8/8/5b2/8/8/8/4K2R w K - 0 1")
+    let moves = try ["e1g1", "e8d7", "f1f5"].map { try Move(string: $0) }
+    let timeline = try GameTimeline(initialPosition: position, moves: moves)
+    let model = ChessBoardModel(coordinateLabelPlacement: .outside, interactionMode: .readOnly)
+    model.size = 212
+    let board = ChessBoardView(model: model).chessPieceArtwork(artwork).frame(width: 220, height: 220)
+
+    // The eight-point gutter leaves 26.5pt squares. Check h1, f1 and f5.
+    for (ply, square) in [(0, "h1"), (1, "f1"), (3, "f5"), (1, "f1"), (0, "h1")] {
+        model.setGame(try timeline.game(atPly: ply))
+        let bitmap = try rgbaBitmap(from: renderPNG(board, size: CGSize(width: 220, height: 220)))
+        #expect(bitmap.hasMarker(x: 207, y: 199) == (square == "h1"))
+        #expect(bitmap.hasMarker(x: 154, y: 199) == (square == "f1"))
+        #expect(bitmap.hasMarker(x: 154, y: 93) == (square == "f5"))
+    }
+    model.interactionMode = .freeSetup
+    let setup = try rgbaBitmap(from: renderPNG(board, size: CGSize(width: 220, height: 220)))
+    #expect(setup.hasMarker(x: 207, y: 199))
+}
+
 @MainActor
 @Test(arguments: [220, 420])
 func pieceScaleOverrideBoardSnapshot(side: Int) throws {
@@ -620,7 +786,9 @@ private func assertViewSnapshot<Content: View>(
     @ViewBuilder content: () -> Content
 ) throws {
     let actualPNG = try renderPNG(content(), size: size)
-    if ProcessInfo.processInfo.environment["RECORD_CHESSUI_SNAPSHOTS"] == "1" {
+    // Accept an exact name to add one preset without overwriting existing references.
+    if let target = ProcessInfo.processInfo.environment["RECORD_CHESSUI_SNAPSHOTS"],
+       target == "1" || target == name {
         let outputURL = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent()
             .appendingPathComponent("SnapshotReferences")
@@ -778,7 +946,7 @@ private func sampleLongMoveRecords() -> [ChessMoveRecord] {
     }
 }
 
-private func rgbaBitmap(from png: Data) throws -> (width: Int, height: Int, pixels: [UInt8]) {
+private func rgbaBitmap(from png: Data) throws -> RGBABitmap {
     guard let source = CGImageSourceCreateWithData(png as CFData, nil),
           let image = CGImageSourceCreateImageAtIndex(source, 0, nil)
     else {
@@ -802,7 +970,7 @@ private func rgbaBitmap(from png: Data) throws -> (width: Int, height: Int, pixe
     }
 
     context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
-    return (width, height, pixels)
+    return RGBABitmap(width: width, height: height, pixels: pixels)
 }
 
 private enum SnapshotError: Error {

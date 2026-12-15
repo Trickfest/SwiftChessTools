@@ -1,9 +1,18 @@
 # ChessWorkbench
 
+Choose **Display → Pieces → Classic Staunton** to try the built-in ivory
+and ebony pieces at their default 80% size.
+
 The Display panel includes a **Piece size** slider (50–100%) and **Default**
 reset for the selected piece set. Each set retains its own value for the
 current window session. Try compact and large boards, move or drag a piece,
 and open promotion to compare sizing across all artwork paths.
+
+Turn on **Custom queen symbols** in Display to replace the queens with crown
+symbols. Try **Show Promotion** and compare the queen with the three preset
+choices. Switch piece sets while the toggle is on, then turn it off to
+restore the preset queens. This is a small example of
+[app-supplied artwork](../../Docs/ChessUITutorial.md#custom-piece-artwork).
 
 ChessWorkbench is a small macOS SwiftUI workbench for the reusable chess UI and
 rules code in `SwiftChessTools`. It opens with the Art Deco Monochrome piece set

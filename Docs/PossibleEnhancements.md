@@ -33,7 +33,7 @@ larger study model to develop carefully:
 4. Public game tree and recursive PGN variations. *(Implemented in 1.5.0.)*
 5. Read-only variation browsing and colored PGN board marks. *(Implemented in 1.5.0.)*
 6. Per-set piece rendering scale overrides. *(Implemented in 1.3.0.)*
-7. Consumer-defined board appearance and piece artwork.
+7. Consumer-defined board appearance.
 8. Public chess-service API clients, beginning with Lichess.
 
 The sequence is only a starting point. Completed capabilities are summarized
@@ -103,20 +103,17 @@ Rendering app-supplied annotations is the first priority. Opt-in user gestures
 for creating or removing annotations could follow, with callbacks reporting
 intent to the application instead of silently owning the annotation document.
 
-### Consumer-Defined Appearance And Piece Artwork
+### Consumer-Defined Board Appearance
 
-The current `ChessBoardTheme` and `ChessPieceSet` enums provide useful bundled
-presets but do not let package consumers define a fully custom presentation.
+Apps can already [supply their own piece images](ChessUITutorial.md#custom-piece-artwork).
+The remaining opportunity is to customize the board itself.
 
 Possible additions:
 
 - A public value-based board appearance containing square, coordinate,
   selection, hint, legal-move, last-move, and annotation styling.
 - Optional consumer-provided textures or square backgrounds.
-- A piece-artwork provider that can resolve images from the consuming app's
-  asset catalog or bundle.
-- Continued support for every bundled theme and piece set as a convenient
-  preset.
+- Continued support for every bundled board theme as a convenient preset.
 
 Extensibility should come before adding many more built-in visual sets.
 

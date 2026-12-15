@@ -359,8 +359,10 @@ let currentScale = model.effectiveRenderingScale(for: model.pieceSet)
 model.pieceRenderingScaleOverrides[.sashiteMerida] = nil
 ```
 
-An absent override uses `ChessPieceSet.renderingScale`: `0.80` for Sashite
-Merida and `0.85` for other sets. Finite values clamp to `0.50...1.00`;
+Set `model.pieceSet = .classicStaunton` to use the built-in ivory and ebony
+pieces. Without an override, `ChessPieceSet.renderingScale` is `0.80` for
+Classic Staunton and Sashite Merida, and `0.85` for the monochrome sets.
+Finite values clamp to `0.50...1.00` and
 nonfinite values remove the entry. The factor scales the fitted image,
 including its transparent padding. Stationary, dragged, animated, and promotion
 pieces use the same factor. Board geometry, square targets, and accessibility
@@ -410,6 +412,69 @@ let boardThemes = ChessBoardTheme.availableThemes
 
 Apps can choose fixed defaults, expose pickers, or store the selected raw values
 in their own preferences.
+
+### Custom Piece Artwork
+
+Use `ChessPieceArtwork` when the images belong to your app. You can replace
+both armies, just one color or even a single piece type. The board still
+uses its selected `ChessPieceSet` wherever your lookup returns `nil`.
+
+For example, add `prismWhiteKnight` and `prismBlackKnight` to your app's
+asset catalog as in [SwiftChessDemo](https://github.com/Trickfest/SwiftChessDemo#custom-piece-artwork).
+Use Xcode's generated image symbols to select the right knight.
+
+```swift
+struct KnightsBoard: View {
+    let model: ChessBoardModel
+    @State private var useCustomKnights = true
+
+    private static let knights = ChessPieceArtwork(renderingScale: 0.82) { piece in
+        guard piece.kind == .knight else { return nil }
+        return Image(piece.color == .white ? .prismWhiteKnight : .prismBlackKnight)
+    }
+
+    var body: some View {
+        VStack {
+            Toggle("Custom knights", isOn: $useCustomKnights)
+            ChessBoardView(model: model)
+                .chessPieceArtwork(useCustomKnights ? Self.knights : nil)
+        }
+    }
+}
+```
+
+The initializer calls the lookup once for each of the twelve color and kind
+combinations. It stores the resulting images, so dragging a knight or moving
+through a game never calls your lookup again. Prepare images before creating
+the value and replace it when your selection or image collection changes.
+For a complete set, supply all twelve entries in a `[Piece: Image]` map or
+switch over every piece kind as in
+[SwiftChessDemo](https://github.com/Trickfest/SwiftChessDemo/blob/main/SwiftChessDemo/DemoPieceSet.swift).
+
+```swift
+func artwork(from images: [Piece: Image]) -> ChessPieceArtwork {
+    ChessPieceArtwork { piece in images[piece] }
+}
+```
+
+`Image("name")` always constructs an image value, even for a missing asset.
+Use typed assets or check that the image exists before returning it. A
+missing dictionary entry above returns `nil` automatically.
+
+- Use transparent images with consistent padding. ChessUI fits each image
+  to its square and preserves the aspect ratio. The optional `renderingScale`
+  applies only to the custom images. Finite values clamp to `0.50...1.00`.
+  Omit it or pass a nonfinite value to follow the preset's effective size,
+  including any override on the model.
+- Apply `.onMove` and other `ChessBoardView` methods before
+  `.chessPieceArtwork(...)`. This SwiftUI modifier affects boards within its
+  view hierarchy, including promotion choices. A nearer modifier can replace
+  the selection or use `nil` to opt out. Two boards can share a position and
+  display different images.
+- For a study, use `ChessAnnotatedGameView(game: game, pieceSet: .classicStaunton)`
+  and apply `.chessPieceArtwork(art)` to supply replacements. Changing either
+  the preset or the artwork preserves the selected line. The piece identities,
+  accessible names, coordinates and hit targets are independent of the images.
 
 ## 11. Evaluation Bars
 
@@ -771,12 +836,13 @@ struct OpeningStudy: View {
     let game: AnnotatedPGNGame
 
     var body: some View {
-        ChessAnnotatedGameView(game: game, keyboardShortcutsEnabled: true)
+        ChessAnnotatedGameView(game: game, pieceSet: .classicStaunton, keyboardShortcutsEnabled: true)
     }
 }
 ```
 
-At a fork, choose a move to display its position and annotations. **Previous**
+Omit `pieceSet` to use Sashite Merida. At a fork, choose a move to display
+its position and annotations. **Previous**
 walks to the parent, **Next** takes the first listed reply, and **Return to Main
 Line** goes to the position where the current path first left the main line.
 Scores, clocks, arrows, and square marks come from the selected position’s PGN

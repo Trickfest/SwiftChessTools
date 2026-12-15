@@ -17,15 +17,23 @@ import UIKit
 /// Enable the arrow shortcuts only while this is the active browser.
 public struct ChessAnnotatedGameView: View {
     private let game: AnnotatedPGNGame
+    private let pieceSet: ChessPieceSet
     private let keyboardShortcutsEnabled: Bool
 
     public init(game: AnnotatedPGNGame, keyboardShortcutsEnabled: Bool = false) {
+        self.init(game: game, pieceSet: .sashiteMerida, keyboardShortcutsEnabled: keyboardShortcutsEnabled)
+    }
+
+    /// Browse with a bundled preset. Changing the preset keeps the selected
+    /// variation. Custom artwork can override individual pieces on this board.
+    public init(game: AnnotatedPGNGame, pieceSet: ChessPieceSet, keyboardShortcutsEnabled: Bool = false) {
         self.game = game
+        self.pieceSet = pieceSet
         self.keyboardShortcutsEnabled = keyboardShortcutsEnabled
     }
 
     public var body: some View {
-        StudyBrowser(game: game, keyboardShortcutsEnabled: keyboardShortcutsEnabled)
+        StudyBrowser(game: game, pieceSet: pieceSet, keyboardShortcutsEnabled: keyboardShortcutsEnabled)
             .id(game.id)
     }
 }
@@ -34,14 +42,15 @@ public struct ChessAnnotatedGameView: View {
 @MainActor @Observable
 final class AnnotatedGameSelection {
     let game: AnnotatedPGNGame
-    let board = ChessBoardModel(boardTheme: .classicGreen, interactionMode: .readOnly)
+    let board: ChessBoardModel
     private(set) var node: AnnotatedPGNNode
     private(set) var annotations: PGNAnnotations
     private(set) var mainLineFork: PGNNodeID?
     private(set) var line: [AnnotatedPGNNode] = []
 
-    init(game: AnnotatedPGNGame) {
+    init(game: AnnotatedPGNGame, pieceSet: ChessPieceSet = .sashiteMerida) {
         self.game = game
+        board = ChessBoardModel(boardTheme: .classicGreen, pieceSet: pieceSet, interactionMode: .readOnly)
         node = game.root
         annotations = PGNAnnotations(comments: game.root.comments)
         select(game.rootID)
@@ -129,7 +138,9 @@ private struct StudyBrowser: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     @ScaledMetric private var moveListHeight: CGFloat = 56
     @State private var selection: AnnotatedGameSelection?
+    @FocusState private var arrowTargetFocused: Bool
     let game: AnnotatedPGNGame
+    let pieceSet: ChessPieceSet
     let keyboardShortcutsEnabled: Bool
 
     private var usesFocusedArrows: Bool {
@@ -166,11 +177,15 @@ private struct StudyBrowser: View {
                     .frame(maxWidth: .infinity)
                 }
                 .accessibilityIdentifier("ChessUI.study.scroll")
-                .modifier(StudyArrowKeys(enabled: usesFocusedArrows, selection: selection))
+                .modifier(StudyArrowKeys(enabled: usesFocusedArrows, selection: selection,
+                                         hasFocus: $arrowTargetFocused))
             }
         }
         .onAppear {
-            if selection == nil { selection = AnnotatedGameSelection(game: game) }
+            if selection == nil { selection = AnnotatedGameSelection(game: game, pieceSet: pieceSet) }
+        }
+        .onChange(of: pieceSet) {
+            selection?.board.pieceSet = pieceSet
         }
     }
 
@@ -198,7 +213,9 @@ private struct StudyBrowser: View {
     }
 
     private func buttonShortcut(_ key: KeyEquivalent) -> KeyboardShortcut? {
-        guard keyboardShortcutsEnabled && !usesFocusedArrows else { return nil }
+        // iPadOS may leave the study without a focused view. Keep one route
+        // for each arrow, using the buttons until the key target has focus.
+        guard keyboardShortcutsEnabled && !arrowTargetFocused else { return nil }
         return KeyboardShortcut(key, modifiers: [])
     }
 
@@ -296,7 +313,7 @@ private struct StudyBrowser: View {
 private struct StudyArrowKeys: ViewModifier {
     let enabled: Bool
     let selection: AnnotatedGameSelection
-    @FocusState private var hasFocus: Bool
+    @FocusState.Binding var hasFocus: Bool
 
     func body(content: Content) -> some View {
         if enabled {
@@ -312,7 +329,8 @@ private struct StudyArrowKeys: ViewModifier {
                         .onAppear { hasFocus = true }
                 }
                 .onKeyPress(keys: [.leftArrow, .rightArrow], phases: .down) { press in
-                    guard press.modifiers.intersection([.shift, .control, .option, .command]).isEmpty else {
+                    guard hasFocus,
+                          press.modifiers.intersection([.shift, .control, .option, .command]).isEmpty else {
                         return .ignored
                     }
                     if press.key == .leftArrow {

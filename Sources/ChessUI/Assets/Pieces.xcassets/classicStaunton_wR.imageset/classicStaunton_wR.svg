@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+  <defs>
+    <linearGradient id="wood" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#B98D60"/>
+      <stop offset="12%" stop-color="#F4D6A4"/>
+      <stop offset="27%" stop-color="#FFFEF4"/>
+      <stop offset="46%" stop-color="#FFF4D6"/>
+      <stop offset="72%" stop-color="#EAD0A1"/>
+      <stop offset="91%" stop-color="#AE7851"/>
+      <stop offset="100%" stop-color="#F6DCAC"/>
+    </linearGradient>
+    <radialGradient id="ball" cx="36%" cy="28%" r="72%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="22%" stop-color="#FFF8E7"/>
+      <stop offset="49%" stop-color="#FDE3B6"/>
+      <stop offset="77%" stop-color="#CB9E6C"/>
+      <stop offset="92%" stop-color="#96613D"/>
+      <stop offset="100%" stop-color="#E8C48C"/>
+    </radialGradient>
+    <linearGradient id="crown" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#996033"/>
+      <stop offset="12%" stop-color="#FAD495"/>
+      <stop offset="27%" stop-color="#FFF8D1"/>
+      <stop offset="46%" stop-color="#E3AA56"/>
+      <stop offset="72%" stop-color="#B47727"/>
+      <stop offset="91%" stop-color="#825126"/>
+      <stop offset="100%" stop-color="#D6A05B"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(7.2 0) scale(0.88 1)" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M36 43 H84 Q82 69 91 85 H29 Q38 69 36 43Z" fill="url(#wood)" stroke="#31231C" stroke-width="3.5"/>
+    <path d="M38 50 H82 Q82 69 88 83 H75 Q75 65 71 60 L38 56Z" fill="#744623" opacity="0.27"/>
+    <path d="M43 59 Q42 71 37 82" fill="none" stroke="#FFFDF5" stroke-width="3.4" opacity="0.95"/>
+    <path d="M23 16 H38 V28 H51 V16 H69 V28 H82 V16 H97 V39 L85 48 H35 L23 39 Z" fill="url(#wood)" stroke="#31231C" stroke-width="3.8"/>
+    <path d="M24 38 H96" fill="none" stroke="#31231C" stroke-width="2.6"/>
+    <path d="M27 35 H92" fill="none" stroke="#FFFDF5" stroke-width="1.9" opacity="0.87"/>
+    <path d="M72 40 H91 L82 47 H67Z" fill="#744623" opacity="0.4"/>
+    <path d="M35 47 Q60 49 85 47 C89 47 89 54 85 54 Q60 56 35 54 C31 54 31 47 35 47Z" fill="url(#crown)" stroke="#31231C" stroke-width="2.8"/>
+    <path d="M37 49.5 Q60 51 83 49.5" fill="none" stroke="#FFFDF5" stroke-width="1.4" opacity="0.86"/>
+    <path d="M35 91 Q27 94 28 101 C24 103 23 110 25 112 Q60 117 95 112 C97 110 96 103 92 101 Q93 94 85 91 Z" fill="url(#wood)" stroke="#31231C" stroke-width="3.6"/>
+    <path d="M28 101 Q60 105 92 101 L93 105 Q60 109 27 105 Z" fill="#744623" opacity="0.62"/>
+    <path d="M30 101 Q60 104 90 101" fill="none" stroke="#31231C" stroke-width="2.2"/>
+    <path d="M32 98 Q60 101 87 98" fill="none" stroke="#FFFDF5" stroke-width="1.8" opacity="0.88"/>
+    <path d="M28 107 Q60 111 92 107" fill="none" stroke="#FFFDF5" stroke-width="1.45" opacity="0.88"/>
+    <path d="M31 85 Q60 87 89 85 C93 85 93 92 89 92 Q60 94 31 92 C27 92 27 85 31 85Z" fill="url(#wood)" stroke="#31231C" stroke-width="2.8"/>
+    <path d="M33 87.5 Q60 89 87 87.5" fill="none" stroke="#FFFDF5" stroke-width="1.4" opacity="0.86"/>
+  </g>
+</svg>

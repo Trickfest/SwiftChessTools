@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+  <defs>
+    <linearGradient id="wood" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#191820"/>
+      <stop offset="12%" stop-color="#41434A"/>
+      <stop offset="27%" stop-color="#6B6D73"/>
+      <stop offset="46%" stop-color="#323439"/>
+      <stop offset="72%" stop-color="#191921"/>
+      <stop offset="91%" stop-color="#090B10"/>
+      <stop offset="100%" stop-color="#48434A"/>
+    </linearGradient>
+    <radialGradient id="ball" cx="36%" cy="28%" r="72%">
+      <stop offset="0%" stop-color="#94989D"/>
+      <stop offset="22%" stop-color="#51545C"/>
+      <stop offset="49%" stop-color="#292931"/>
+      <stop offset="77%" stop-color="#12131A"/>
+      <stop offset="92%" stop-color="#08090E"/>
+      <stop offset="100%" stop-color="#32323C"/>
+    </radialGradient>
+    <linearGradient id="crown" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#52311B"/>
+      <stop offset="12%" stop-color="#E2B566"/>
+      <stop offset="27%" stop-color="#FFF1BE"/>
+      <stop offset="46%" stop-color="#E2A752"/>
+      <stop offset="72%" stop-color="#AA691F"/>
+      <stop offset="91%" stop-color="#59311A"/>
+      <stop offset="100%" stop-color="#D2A058"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(7.2 0) scale(0.88 1)" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M46 56 C48 69 44 78 37 86 L83 86 C76 78 72 69 74 56Z" fill="url(#wood)" stroke="#100E12" stroke-width="3.5"/>
+    <path d="M47 58 H73 Q73 76 80 85 H68 Q76 70 48 65 Z" fill="#080912" opacity="0.34"/>
+    <path d="M52 66 Q51 78 46 83" fill="none" stroke="#CAD1D3" stroke-width="2.4" opacity="0.35"/>
+    <path d="M42 51 Q60 53 78 51 C82 51 82 58 78 58 Q60 60 42 58 C38 58 38 51 42 51Z" fill="url(#crown)" stroke="#100E12" stroke-width="2.8"/>
+    <path d="M44 53.5 Q60 55 76 53.5" fill="none" stroke="#CAD1D3" stroke-width="1.4" opacity="0.48"/>
+    <circle cx="60" cy="34" r="20" fill="url(#ball)" stroke="#100E12" stroke-width="3.8"/>
+    <path d="M46 32 Q48 22 57 20" fill="none" stroke="#CAD1D3" stroke-width="2.8" opacity="0.58"/>
+    <path d="M41 91 Q33 94 34 101 C30 103 29 110 31 112 Q60 117 89 112 C91 110 90 103 86 101 Q87 94 79 91 Z" fill="url(#wood)" stroke="#100E12" stroke-width="3.6"/>
+    <path d="M34 101 Q60 105 86 101 L87 105 Q60 109 33 105 Z" fill="#080912" opacity="0.62"/>
+    <path d="M36 101 Q60 104 84 101" fill="none" stroke="#100E12" stroke-width="2.2"/>
+    <path d="M38 98 Q60 101 81 98" fill="none" stroke="#CAD1D3" stroke-width="1.8" opacity="0.56"/>
+    <path d="M34 107 Q60 111 86 107" fill="none" stroke="#CAD1D3" stroke-width="1.45" opacity="0.38"/>
+    <path d="M37 85 Q60 87 83 85 C87 85 87 92 83 92 Q60 94 37 92 C33 92 33 85 37 85Z" fill="url(#wood)" stroke="#100E12" stroke-width="2.8"/>
+    <path d="M39 87.5 Q60 89 81 87.5" fill="none" stroke="#CAD1D3" stroke-width="1.4" opacity="0.48"/>
+  </g>
+</svg>

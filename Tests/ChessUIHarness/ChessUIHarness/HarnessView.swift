@@ -14,6 +14,11 @@ import ChessCore
 import ChessUI
 
 struct HarnessView: View {
+    private static let customKnights = ChessPieceArtwork(renderingScale: 0.65) { piece in
+        guard piece.kind == .knight else { return nil }
+        return Image(systemName: piece.color == .white ? "star" : "star.fill")
+    }
+
     private static let study = try! PGNSerializer().annotatedGame(from: "1. e4 e5 (1... c5 2. Nf3) *")
 
     private static let harnessMoveRecords: [ChessMoveRecord] = {
@@ -39,6 +44,11 @@ struct HarnessView: View {
     @State private var drawClaimResult = "No draw claim"
 
     var body: some View {
+        let custom = ProcessInfo.processInfo.environment["CHESS_UI_HARNESS_CUSTOM_KNIGHTS"] == "1"
+        scenario.chessPieceArtwork(custom ? Self.customKnights : nil)
+    }
+
+    @ViewBuilder private var scenario: some View {
         if let setting = ProcessInfo.processInfo.environment["CHESS_UI_HARNESS_STUDY_SHORTCUTS"] {
             NavigationStack {
                 NavigationLink("Open study") {

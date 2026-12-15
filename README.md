@@ -19,7 +19,8 @@ For a complete example of these products in a realistic iOS chess app, see
 [ArasanEmbedded](https://github.com/Trickfest/ArasanEmbedded) engine wrappers to
 show app-owned game state, legal move handling, engine replies, evaluation
 display, move suggestions, move history, status feedback, and runtime board
-preferences.
+preferences. Its [custom artwork examples](https://github.com/Trickfest/SwiftChessDemo#custom-piece-artwork)
+show how to replace all twelve piece images or just the knights.
 
 `SwiftChessTools` remains engine-independent and MIT licensed. Apps that choose
 to link engine wrappers must account for their separate licenses, including
@@ -49,7 +50,7 @@ or declare it directly in `Package.swift`:
 dependencies: [
     .package(
         url: "https://github.com/Trickfest/SwiftChessTools.git",
-        from: "1.5.1"
+        from: "1.6.0"
     ),
 ]
 ```
@@ -521,6 +522,17 @@ shows editable-line behavior instead. See the
 [live-game browsing example](Docs/ChessUITutorial.md#browsing-while-a-live-game-continues)
 for the distinction.
 
+### Built-in Piece Sets
+
+Select the ivory and ebony [Classic Staunton pieces](Tests/ChessUITests/SnapshotReferences/piece-set-classicStaunton.png)
+with `model.pieceSet = .classicStaunton`. ChessUI bundles all twelve images.
+Use `ChessPieceSet.availableSets` to include every preset in a picker.
+New boards still start with Sashite Merida.
+
+**Upgrading to 1.6.0** — If your app has a `switch` that lists all seven
+previous `ChessPieceSet` cases, add `case .classicStaunton` or a `default`
+branch. Pickers built from `availableSets` already include the new set.
+
 ### Piece Rendering Size
 
 Customize individual sets on a board without changing its frame or square targets:
@@ -535,8 +547,8 @@ model.pieceRenderingScaleOverrides[.sashiteMerida] = nil // Restore the default.
 let scale = model.effectiveRenderingScale(for: model.pieceSet)
 ```
 
-The bundled `ChessPieceSet.renderingScale` defaults remain `0.80` for Sashite
-Merida and `0.85` for other sets. Finite overrides clamp to
+`ChessPieceSet.renderingScale` defaults to `0.80` for Sashite Merida and
+Classic Staunton and `0.85` for the monochrome sets. Finite overrides clamp to
 `ChessBoardModel.pieceRenderingScaleRange` (`0.50...1.00`); NaN and infinity
 remove the override. Values scale the fitted artwork relative to its available
 dimensions, including any transparent padding in the image. Board, drag,
@@ -545,6 +557,34 @@ are local to the model; applications own controls and persistence.
 
 ChessWorkbench and [SwiftChessDemo](https://github.com/Trickfest/SwiftChessDemo)
 provide sliders and a per-set default reset for visual experimentation.
+
+### Custom Piece Artwork
+
+Keep your images in your app and use `ChessPieceArtwork` to replace any or
+all of the twelve piece images. This example uses the two knights from
+[SwiftChessDemo's Prism artwork](https://github.com/Trickfest/SwiftChessDemo#custom-piece-artwork).
+The app owns these images.
+
+```swift
+import ChessCore
+import ChessUI
+import SwiftUI
+
+let knights = ChessPieceArtwork(renderingScale: 0.82) { piece in
+    guard piece.kind == .knight else { return nil }
+    return Image(piece.color == .white ? .prismWhiteKnight : .prismBlackKnight)
+}
+
+ChessBoardView(model: model)
+    .chessPieceArtwork(knights)
+```
+
+Returning `nil` keeps that piece in the board's selected preset at its own
+size. The same artwork follows drags, move animations and promotion choices.
+For a study, use `ChessAnnotatedGameView(game: game, pieceSet: .classicStaunton)`
+and apply the same modifier. Pass `nil` to restore all preset images.
+See the [custom artwork guide](Docs/ChessUITutorial.md#custom-piece-artwork)
+for sizing, asset lookup and switching sets.
 
 ### Managing Piece Sets
 
@@ -709,6 +749,12 @@ references:
 
 ```sh
 RECORD_CHESSUI_SNAPSHOTS=1 swift test --filter ChessUISnapshotTests
+```
+
+To record a single preset, use its exact snapshot name in place of `1`.
+
+```sh
+RECORD_CHESSUI_SNAPSHOTS=piece-set-classicStaunton swift test --filter builtInPieceSetSnapshots
 ```
 
 The simulator-backed ChessUI harness exercises the real SwiftUI board through

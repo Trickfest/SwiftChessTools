@@ -71,8 +71,11 @@ SOFTWARE.
 
 ## Chess Piece Assets
 
-ChessUI bundles normalized PNG derivatives of the following piece assets:
+ChessUI bundles the following piece artwork:
 
+- Classic Staunton chess pieces
+  - The twelve original ivory and ebony SVGs were created for SwiftChessDemo
+    and are now included in ChessUI under the [MIT License](LICENSE).
 - Sashite Merida chess assets
   - Source: https://sashite.dev/assets/chess/
   - License: CC0 1.0 Universal

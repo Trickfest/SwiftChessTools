@@ -14,6 +14,8 @@ import ImageIO
 import SwiftUI
 #if canImport(UIKit)
 import UIKit
+#elseif os(macOS)
+import AppKit
 #endif
 
 import ChessCore
@@ -244,11 +246,17 @@ public class ChessBoardModel {
         }
     }
 
-    /// Piece artwork used by the board and promotion picker.
+    /// Built-in artwork for the board and promotion picker. This set also
+    /// supplies any pieces omitted by a custom artwork provider.
     public var pieceSet: ChessPieceSet = .sashiteMerida
 
     /// Supported artwork scales relative to a piece's available dimensions.
     public static let pieceRenderingScaleRange: ClosedRange<CGFloat> = 0.50...1.00
+
+    static func normalizedPieceRenderingScale(_ scale: CGFloat) -> CGFloat? {
+        guard scale.isFinite else { return nil }
+        return min(max(scale, pieceRenderingScaleRange.lowerBound), pieceRenderingScaleRange.upperBound)
+    }
 
     /// Per-board artwork scale overrides for individual bundled piece sets.
     ///
@@ -258,11 +266,7 @@ public class ChessBoardModel {
     /// preserves board layout and square interaction and accessibility frames.
     public var pieceRenderingScaleOverrides: [ChessPieceSet: CGFloat] = [:] {
         didSet {
-            let normalized = pieceRenderingScaleOverrides.compactMapValues { value -> CGFloat? in
-                guard value.isFinite else { return nil }
-                return min(max(value, Self.pieceRenderingScaleRange.lowerBound),
-                           Self.pieceRenderingScaleRange.upperBound)
-            }
+            let normalized = pieceRenderingScaleOverrides.compactMapValues(Self.normalizedPieceRenderingScale)
             if normalized != pieceRenderingScaleOverrides {
                 pieceRenderingScaleOverrides = normalized
             }
@@ -1570,12 +1574,11 @@ public struct ChessBoardView: View {
             
             VStack {
                 HStack(spacing: buttonSpacing) {
-                    ForEach(["q", "r", "b", "n"], id: \.self) { (piece: String) in
+                    ForEach([PieceKind.queen, .rook, .bishop, .knight], id: \.self) { promotion in
                         Button {
                             guard let sourceSquare = boardModel.promotionSourceSquare,
                                   let targetSquare = boardModel.promotionTargetSquare,
-                                  let baseMove = boardModel.promotionBaseMove,
-                                  let promotion = PieceKind(rawValue: piece)
+                                  let baseMove = boardModel.promotionBaseMove
                             else {
                                 boardModel.dismissPromotionPicker()
                                 return
@@ -1597,27 +1600,18 @@ public struct ChessBoardView: View {
                             
                             boardModel.dismissPromotionPicker()
                         } label: {
-                            let promotionPiece = Piece(
-                                kind: PieceKind(rawValue: piece)!,
-                                color: boardModel.promotionDisplayColor
+                            PieceImageView(
+                                piece: Piece(kind: promotion, color: boardModel.promotionDisplayColor),
+                                fallback: promotion.rawValue.uppercased(),
+                                fallbackColor: .black
                             )
-                            let imageName = boardModel.pieceSet.assetName(for: promotionPiece)
-                            
-                            ZStack {
-                                PieceImageView(imageName: imageName,
-                                               pieceSet: boardModel.pieceSet,
-                                               renderingScale: boardModel.effectiveRenderingScale(for: boardModel.pieceSet),
-                                               fallback: piece.uppercased(),
-                                               fallbackColor: Color.black)
-                                    .frame(width: boardSize / 8,
-                                           height: boardSize / 8)
-                            }
+                            .frame(width: boardSize / 8, height: boardSize / 8)
                             .padding(buttonPadding)
                         }
                         .background(.white)
                         .cornerRadius(12)
-                        .accessibilityIdentifier("ChessUI.promotion.\(promotionName(for: piece))")
-                        .accessibilityLabel("Promote to \(promotionName(for: piece))")
+                        .accessibilityIdentifier("ChessUI.promotion.\(promotion.accessibilityName)")
+                        .accessibilityLabel("Promote to \(promotion.accessibilityName)")
                     }
                     .buttonStyle(.plain)
                 }
@@ -1633,16 +1627,6 @@ public struct ChessBoardView: View {
         }
     }
 
-    private func promotionName(for piece: String) -> String {
-        switch piece {
-        case "q": "queen"
-        case "r": "rook"
-        case "b": "bishop"
-        case "n": "knight"
-        default: piece
-        }
-    }
-    
     var backgroundView: some View {
         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 0), count: 8), spacing: 0) {
             ForEach(0..<64) { index in
@@ -2102,13 +2086,8 @@ private struct ChessPieceView: View {
     private var squareContents: some View {
         ZStack {
             if let piece {
-                let imageName = boardModel.pieceSet.assetName(for: piece)
-                
-                PieceImageView(imageName: imageName,
-                               pieceSet: boardModel.pieceSet,
-                               renderingScale: boardModel.effectiveRenderingScale(for: boardModel.pieceSet),
-                               fallback: "\(piece)",
-                               fallbackColor: piece.color == PieceColor.white ? Color.white : Color.black)
+                PieceImageView(piece: piece, fallback: "\(piece)",
+                               fallbackColor: piece.color == .white ? .white : .black)
             } else {
                 Color.clear.contentShape(Rectangle())
             }
@@ -2278,38 +2257,50 @@ private func announceForAccessibility(_ message: String?) {
 }
 
 private struct PieceImageView: View {
-    var imageName: String
-    var pieceSet: ChessPieceSet
-    var renderingScale: CGFloat
+    @Environment(ChessBoardModel.self) private var boardModel
+    @Environment(\.chessPieceArtwork) private var artwork
+
+    var piece: Piece
     var fallback: String
     var fallbackColor: Color
 
     @ViewBuilder var body: some View {
-        if let image = Self.bundledPNGImages[imageName] {
-            renderedPieceImage(Image(decorative: image, scale: 1, orientation: .up))
+        let presetScale = boardModel.effectiveRenderingScale(for: boardModel.pieceSet)
+        if let artwork, let image = artwork.images[piece] {
+            renderedPieceImage(image, scale: artwork.renderingScale ?? presetScale)
+        } else {
+            bundledPiece(scale: presetScale)
+        }
+    }
+
+    @ViewBuilder private func bundledPiece(scale: CGFloat) -> some View {
+        let imageName = boardModel.pieceSet.assetName(for: piece)
+        if let image = Self.uncompiledPieceImages[imageName] {
+            renderedPieceImage(image, scale: scale)
         } else if Self.bundledPieceImageNames.contains(imageName) {
-            renderedPieceImage(Image(imageName, bundle: .module))
+            renderedPieceImage(Image(imageName, bundle: .module), scale: scale)
         } else {
             Text(fallback)
                 .foregroundStyle(fallbackColor)
                 .font(.system(size: 18))
                 .scaledToFit()
-                .scaleEffect(renderingScale)
+                .scaleEffect(scale)
                 .contentShape(Rectangle())
         }
     }
 
-    private func renderedPieceImage(_ image: Image) -> some View {
+    private func renderedPieceImage(_ image: Image, scale: CGFloat) -> some View {
         image
             .resizable()
             .interpolation(imageInterpolation)
             .scaledToFit()
-            .scaleEffect(renderingScale)
+            .scaleEffect(scale)
             .contentShape(Rectangle())
+            .accessibilityHidden(true)
     }
 
     private var imageInterpolation: Image.Interpolation {
-        switch pieceSet.imageInterpolation {
+        switch boardModel.pieceSet.imageInterpolation {
         case .high:
             .high
         case .none:
@@ -2319,21 +2310,27 @@ private struct PieceImageView: View {
 
     private static let bundledPieceImageNames = ChessPieceSet.bundledAssetNames
 
-    private static let bundledPNGImages: [String: CGImage] = {
-        Dictionary(uniqueKeysWithValues: ChessPieceSet.bundledAssetNames.compactMap { imageName in
-            let subdirectory = "Pieces.xcassets/\(imageName).imageset"
-            guard let url = Bundle.module.url(
-                forResource: imageName,
-                withExtension: "png",
-                subdirectory: subdirectory
-            ),
-                let source = CGImageSourceCreateWithURL(url as CFURL, nil),
-                let image = CGImageSourceCreateImageAtIndex(source, 0, nil)
-            else {
-                return nil
+    // Some SwiftPM builds copy the raw catalog. Xcode and Swift Build
+    // compile it and use the named asset lookup above.
+    private static let uncompiledPieceImages: [String: Image] = {
+        guard let catalog = Bundle.module.url(forResource: "Pieces", withExtension: "xcassets") else {
+            return [:]
+        }
+        return Dictionary(uniqueKeysWithValues: ChessPieceSet.bundledAssetNames.compactMap { name in
+            let file = catalog.appendingPathComponent("\(name).imageset/\(name)")
+            #if os(macOS)
+            for ext in ["png", "svg"] {
+                if let image = NSImage(contentsOf: file.appendingPathExtension(ext)) {
+                    return (name, Image(nsImage: image))
+                }
             }
-
-            return (imageName, image)
+            return nil
+            #else
+            let url = file.appendingPathExtension("png")
+            guard let source = CGImageSourceCreateWithURL(url as CFURL, nil),
+                  let image = CGImageSourceCreateImageAtIndex(source, 0, nil) else { return nil }
+            return (name, Image(decorative: image, scale: 1, orientation: .up))
+            #endif
         })
     }()
 }
