@@ -14,6 +14,10 @@ choices. Switch piece sets while the toggle is on, then turn it off to
 restore the preset queens. This is a small example of
 [app-supplied artwork](../../Docs/ChessUITutorial.md#custom-piece-artwork).
 
+For a captured-piece list outside the board, see the
+[standalone piece icon example](../../Docs/ChessUITutorial.md#standalone-piece-icons).
+It uses the same artwork lookup as the Workbench board and promotion picker.
+
 ChessWorkbench is a small macOS SwiftUI workbench for the reusable chess UI and
 rules code in `SwiftChessTools`. It opens with the Art Deco Monochrome piece set
 and board theme selected so newly generated ChessUI artwork is visible

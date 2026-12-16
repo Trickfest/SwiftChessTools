@@ -62,6 +62,38 @@ private func artworkBitmap(_ model: ChessBoardModel, _ artwork: ChessPieceArtwor
 }
 
 @MainActor
+@Test func standalonePieceIconsFitTheirFrameAndFallBackPerPiece() throws {
+    let marker = try artworkMarker()
+    let knight = Piece(kind: .knight, color: .white)
+    let custom = ChessPieceArtwork(renderingScale: 0.5) { $0 == knight ? marker : nil }
+    func icon(_ piece: Piece, _ set: ChessPieceSet, _ artwork: ChessPieceArtwork?) throws -> RGBABitmap {
+        let image = ChessPieceIcon(piece, pieceSet: set).frame(width: 20, height: 20)
+            .chessPieceArtwork(artwork)
+        return try rgbaBitmap(from: renderPNG(image, size: CGSize(width: 20, height: 20)))
+    }
+
+    // The 2:1 marker should fill 20 x 10, regardless of the board-only scale.
+    let replacement = try icon(knight, .classicStaunton, custom)
+    #expect(replacement.hasMarker(x: 2, y: 10))
+    #expect(replacement.hasMarker(x: 17, y: 10))
+    #expect(!replacement.hasMarker(x: 10, y: 2))
+
+    let blackKnight = Piece(kind: .knight, color: .black)
+    let original = try icon(blackKnight, .classicStaunton, nil)
+    let fallback = try icon(blackKnight, .classicStaunton, custom)
+    let merida = try icon(blackKnight, .sashiteMerida, custom)
+    // Use the board snapshots' three-level channel tolerance for antialiased
+    // edges. Two rasterizations of the same vector can differ by one level.
+    func matchesOriginal(_ bitmap: RGBABitmap) -> Bool {
+        bitmap.width == original.width && bitmap.height == original.height
+            && zip(bitmap.pixels, original.pixels).allSatisfy { abs(Int($0) - Int($1)) <= 3 }
+    }
+    #expect(original.pixels.contains { $0 != 0 })
+    #expect(matchesOriginal(fallback))
+    #expect(!matchesOriginal(merida))
+}
+
+@MainActor
 @Test func classicStauntonDrawsEveryOccupiedSquare() throws {
     // A raw SwiftPM catalog can contain the SVG files even if named image
     // lookup fails. Verify the actual board, independently of its rasterizer.

@@ -24,6 +24,9 @@ import ChessCore
     }
 
     _ = ChessBoardView(model: model).onMove { _ in }.chessPieceArtwork(artwork)
+    let knight = Piece(kind: .knight, color: .black)
+    _ = ChessPieceIcon(knight).frame(width: 18, height: 18)
+    _ = ChessPieceIcon(knight, pieceSet: .classicStaunton).chessPieceArtwork(artwork)
     _ = ChessAnnotatedGameView(game: study).chessPieceArtwork(artwork)
     _ = ChessAnnotatedGameView(game: study, pieceSet: .classicStaunton, keyboardShortcutsEnabled: true)
         .chessPieceArtwork(artwork)

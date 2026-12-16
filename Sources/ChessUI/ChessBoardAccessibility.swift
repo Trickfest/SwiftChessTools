@@ -345,7 +345,7 @@ extension BoardSquare {
     }
 }
 
-private extension Piece {
+extension Piece {
     var accessibilityName: String {
         "\(color.accessibilityName) \(kind.accessibilityName)"
     }

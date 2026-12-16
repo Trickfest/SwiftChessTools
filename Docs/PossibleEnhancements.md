@@ -257,10 +257,14 @@ interactive board.
 
 ### Additional Display Components
 
-Consider captured-piece panels, material-balance widgets, opening-book displays,
-and a full PGN viewer for tags, comments, NAGs, variations, and results. These
-should render caller-supplied data and report intent, leaving analysis and
-product-specific game banners or training policy to consumers. The annotated game browser provides move, branch, and comment navigation.
+SwiftChessDemo uses [ChessPieceIcon](ChessUITutorial.md#standalone-piece-icons)
+for its captured pieces and calculates material in the app. Consider a
+reusable panel if another app needs the same layout or scoring options.
+
+Other ideas include opening-book displays and a full PGN viewer for tags,
+comments, NAGs, variations, and results. These should render caller-supplied
+data and report intent, leaving analysis and training policy to consumers.
+The annotated game browser provides move, branch, and comment navigation.
 Opening-book probing and engine integration belong in dedicated adapters.
 
 ## Ideas To Keep Outside SwiftChessTools

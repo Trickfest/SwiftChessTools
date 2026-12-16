@@ -50,7 +50,7 @@ or declare it directly in `Package.swift`:
 dependencies: [
     .package(
         url: "https://github.com/Trickfest/SwiftChessTools.git",
-        from: "1.6.0"
+        from: "1.7.0"
     ),
 ]
 ```
@@ -585,6 +585,21 @@ For a study, use `ChessAnnotatedGameView(game: game, pieceSet: .classicStaunton)
 and apply the same modifier. Pass `nil` to restore all preset images.
 See the [custom artwork guide](Docs/ChessUITutorial.md#custom-piece-artwork)
 for sizing, asset lookup and switching sets.
+
+### Standalone Piece Icons
+
+Use `ChessPieceIcon` for a captured piece or a legend. The icon needs no
+board model. It fits its frame and uses Sashite Merida by default.
+
+```swift
+ChessPieceIcon(Piece(kind: .knight, color: .black), pieceSet: .classicStaunton)
+    .frame(width: 20, height: 20)
+```
+
+Apply `.chessPieceArtwork(_:)` to the icon or a shared parent to use the
+same custom artwork as the board. Changing the board's piece size leaves
+icons at their chosen size. See how [SwiftChessDemo displays captures](https://github.com/Trickfest/SwiftChessDemo/tree/v1.16.0#material-and-captured-pieces)
+for both sides.
 
 ### Managing Piece Sets
 

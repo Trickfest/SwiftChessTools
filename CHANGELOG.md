@@ -5,6 +5,12 @@ All notable changes to SwiftChessTools should be documented in this file.
 Entries stay under `Unreleased` until they are assigned to a planned or tagged
 release. Tagged releases use dated version headings.
 
+## 1.7.0 - 2026-12-15
+
+- Added `ChessPieceIcon` for standalone pieces such as captured-piece lists.
+  It uses the same preset and custom artwork lookup as the board and fits the
+  frame you supply, independent of the board's piece-size setting.
+
 ## 1.6.0 - 2026-12-15
 
 - Added `ChessPieceSet.classicStaunton` with twelve bundled ivory and ebony

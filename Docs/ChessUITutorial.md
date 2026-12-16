@@ -476,6 +476,27 @@ missing dictionary entry above returns `nil` automatically.
   the preset or the artwork preserves the selected line. The piece identities,
   accessible names, coordinates and hit targets are independent of the images.
 
+### Standalone piece icons
+
+To show a captured piece beside the board, pass its original color and kind
+to `ChessPieceIcon`. Pass the same preset to both views and apply the artwork
+modifier once to their parent.
+
+```swift
+VStack {
+    ChessBoardView(model: model)
+    ChessPieceIcon(capturedPiece, pieceSet: model.pieceSet)
+        .frame(width: 20, height: 20)
+}
+.chessPieceArtwork(artwork)
+```
+
+Each icon uses the custom image when present and falls back to its preset
+otherwise. The icon fits its frame at the original aspect ratio. The board's
+scale overrides and the custom artwork's square scale apply only on the board.
+VoiceOver identifies the piece by color and kind. For a group of captures,
+you can provide a single accessible summary on the enclosing view.
+
 ## 11. Evaluation Bars
 
 `ChessEvaluationBar` renders caller-supplied evaluation values. It does not

@@ -40,8 +40,9 @@ extension EnvironmentValues {
 }
 
 public extension View {
-    /// Supplies artwork to descendant boards, including promotion choices and
-    /// the board in ``ChessAnnotatedGameView``. Pass `nil` to use only built-in art.
+    /// Supplies artwork to descendant boards, promotion choices, standalone
+    /// ``ChessPieceIcon`` views, and the board in ``ChessAnnotatedGameView``.
+    /// Pass `nil` to use only built-in art.
     /// Apply board-specific modifiers such as ``ChessBoardView/onMove(_:)`` first.
     func chessPieceArtwork(_ artwork: ChessPieceArtwork?) -> some View {
         environment(\.chessPieceArtwork, artwork)
