@@ -5,6 +5,14 @@ All notable changes to SwiftChessTools should be documented in this file.
 Entries stay under `Unreleased` until they are assigned to a planned or tagged
 release. Tagged releases use dated version headings.
 
+## Unreleased
+
+- Added `ChessBoardColors` and `ChessBoardModel.customBoardColors` so an app
+  can supply its own square, coordinate-label, selection, hint, and
+  legal-move colors instead of a bundled `ChessBoardTheme`. Custom colors
+  draw plain squares; `lastMoveHighlightColor` is unchanged. Existing themes
+  and `ChessBoardTheme.availableThemes` are unaffected.
+
 ## 1.7.0 - 2026-12-15
 
 - Added `ChessPieceIcon` for standalone pieces such as captured-piece lists.

@@ -10,6 +10,36 @@
 
 import SwiftUI
 
+/// App-supplied board colors for ``ChessBoardModel/customBoardColors``.
+///
+/// Use this when none of the bundled ``ChessBoardTheme`` values fits an app's
+/// palette. Colors that carry opacity, such as a translucent selection, keep it.
+public struct ChessBoardColors: Sendable, Equatable {
+    /// Fill of light squares.
+    public var lightSquare: Color
+    /// Fill of dark squares.
+    public var darkSquare: Color
+    /// Rank and file coordinate labels, on both square colors.
+    public var coordinateLabel: Color
+    /// Outline of the selected square and the drop target.
+    public var selected: Color
+    /// Outline of hinted squares.
+    public var hinted: Color
+    /// Dots marking legal destination squares.
+    public var legalMove: Color
+
+    public init(lightSquare: Color, darkSquare: Color, coordinateLabel: Color,
+                selected: Color, hinted: Color, legalMove: Color)
+    {
+        self.lightSquare = lightSquare
+        self.darkSquare = darkSquare
+        self.coordinateLabel = coordinateLabel
+        self.selected = selected
+        self.hinted = hinted
+        self.legalMove = legalMove
+    }
+}
+
 /// Built-in visual themes for ChessUI boards.
 ///
 /// Use `availableThemes` to build app pickers without hard-coding the package's
