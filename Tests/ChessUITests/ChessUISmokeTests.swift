@@ -160,6 +160,29 @@ import ChessCore
     }
 }
 
+@Test func customBoardColorsOverrideThemeAndFallBackWhenCleared() {
+    let model = ChessBoardModel(fen: initialFEN, boardTheme: .classicGreen)
+    let colors = ChessBoardColors(
+        lightSquare: .mint, darkSquare: .teal, coordinateLabel: .indigo,
+        selected: .green, hinted: .red, legalMove: .gray
+    )
+
+    #expect(model.customBoardColors == nil)
+    #expect(model.selectedColor == ChessBoardTheme.classicGreen.selected)
+    #expect(model.coordinateLabelColor(isLightSquare: true)
+        == ChessBoardTheme.classicGreen.coordinateLabel(isLightSquare: true))
+
+    model.customBoardColors = colors
+    #expect(model.selectedColor == .green)
+    #expect(model.hintedColor == .red)
+    #expect(model.legalMoveColor == .gray)
+    #expect(model.coordinateLabelColor(isLightSquare: false) == .indigo)
+    #expect(model.boardTheme == .classicGreen)
+
+    model.customBoardColors = nil
+    #expect(model.legalMoveColor == ChessBoardTheme.classicGreen.legalMove)
+}
+
 @Test func coordinateLabelsCanBeConfigured() {
     let model = ChessBoardModel(fen: initialFEN)
 

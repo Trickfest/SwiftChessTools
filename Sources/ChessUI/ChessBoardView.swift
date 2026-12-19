@@ -243,6 +243,20 @@ public class ChessBoardModel {
         }
     }
 
+    func coordinateLabelColor(isLightSquare: Bool) -> Color {
+        customBoardColors?.coordinateLabel ?? boardTheme.coordinateLabel(isLightSquare: isLightSquare)
+    }
+    var selectedColor: Color { customBoardColors?.selected ?? boardTheme.selected }
+    var hintedColor: Color { customBoardColors?.hinted ?? boardTheme.hinted }
+    var legalMoveColor: Color { customBoardColors?.legalMove ?? boardTheme.legalMove }
+
+    /// App-supplied square, label, and marker colors that replace the colors of
+    /// ``boardTheme``. Set to `nil` to use the theme again.
+    ///
+    /// Custom colors draw plain squares without the theme's texture. The last
+    /// move highlight keeps using ``lastMoveHighlightColor``.
+    public var customBoardColors: ChessBoardColors? = nil
+
     /// Built-in artwork for the board and promotion picker. This set also
     /// supplies any pieces omitted by a custom artwork provider.
     public var pieceSet: ChessPieceSet = .sashiteMerida
@@ -1033,12 +1047,16 @@ enum ChessBoardMoveAnimationTiming {
 
 private struct ChessBoardSquareBackground: View {
     var theme: ChessBoardTheme
+    var customColors: ChessBoardColors?
     var isLightSquare: Bool
     var row: Int
     var column: Int
 
     private var baseColor: Color {
-        isLightSquare ? theme.lightSquare : theme.darkSquare
+        if let customColors {
+            return isLightSquare ? customColors.lightSquare : customColors.darkSquare
+        }
+        return isLightSquare ? theme.lightSquare : theme.darkSquare
     }
 
     var body: some View {
@@ -1052,7 +1070,7 @@ private struct ChessBoardSquareBackground: View {
 
     @ViewBuilder
     private var textureView: some View {
-        switch theme.texture {
+        switch customColors == nil ? theme.texture : .none {
         case .none:
             EmptyView()
         case .wood:
@@ -1633,6 +1651,7 @@ public struct ChessBoardView: View {
                 
                 ChessBoardSquareBackground(
                     theme: boardModel.boardTheme,
+                    customColors: boardModel.customBoardColors,
                     isLightSquare: isLightSquare,
                     row: row,
                     column: column
@@ -1681,7 +1700,7 @@ public struct ChessBoardView: View {
         return Text("\(displayRow + 1)")
             .font(.system(size: labelSize))
             .foregroundColor(
-                boardModel.boardTheme.coordinateLabel(
+                boardModel.coordinateLabelColor(
                     isLightSquare: (7 - row).isMultiple(of: 2)
                 )
             )
@@ -1703,7 +1722,7 @@ public struct ChessBoardView: View {
         return Text(["a", "b", "c", "d", "e", "f", "g", "h"][displayColumn])
             .font(.system(size: labelSize))
             .foregroundColor(
-                boardModel.boardTheme.coordinateLabel(
+                boardModel.coordinateLabelColor(
                     isLightSquare: (7 + column).isMultiple(of: 2)
                 )
             )
@@ -1757,7 +1776,7 @@ public struct ChessBoardView: View {
         ZStack {
             ForEach(Array(boardModel.legalMoveSquares.filter(\.isOnBoard)), id: \.id) { square in
                 Circle()
-                    .fill(boardModel.boardTheme.legalMove)
+                    .fill(boardModel.legalMoveColor)
                     .frame(width: boardModel.size / 24, height: boardModel.size / 24)
                     .position(position(for: square))
                     .accessibilityElement(children: .ignore)
@@ -1941,13 +1960,13 @@ private struct ChessSquareView: View {
                 dropTarget.row == row && dropTarget.column == column
             {
                 RoundedRectangle(cornerRadius: 2)
-                    .stroke(boardModel.boardTheme.selected, lineWidth: 3.5)
+                    .stroke(boardModel.selectedColor, lineWidth: 3.5)
             } else if isSelected {
                 RoundedRectangle(cornerRadius: 2)
-                    .stroke(boardModel.boardTheme.selected, lineWidth: 3.5)
+                    .stroke(boardModel.selectedColor, lineWidth: 3.5)
             } else if isHinted {
                 RoundedRectangle(cornerRadius: 2)
-                    .stroke(boardModel.boardTheme.hinted, lineWidth: 3.5)
+                    .stroke(boardModel.hintedColor, lineWidth: 3.5)
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel("Hint \(coordinate)")
                     .accessibilityIdentifier("ChessUI.hint.\(coordinate)")

@@ -617,6 +617,26 @@ imagesets from `Sources/ChessUI/Assets/Pieces.xcassets`, remove its snapshot
 reference, and refresh the ChessUI snapshots. Callers that use
 `ChessPieceSet.availableSets` automatically stop presenting the removed set.
 
+### Custom Board Colors
+
+Apps whose palette is not a bundled theme can set their own colors. They
+replace the theme's squares, coordinate labels, selection, hint, and
+legal-move colors, and draw plain squares without the theme's texture:
+
+```swift
+model.customBoardColors = ChessBoardColors(
+    lightSquare: Color(red: 0.85, green: 0.99, blue: 0.97),
+    darkSquare: Color(red: 0.38, green: 0.69, blue: 0.66),
+    coordinateLabel: Color(red: 0.18, green: 0.44, blue: 0.41),
+    selected: Color(red: 20 / 255, green: 120 / 255, blue: 20 / 255).opacity(0.35),
+    hinted: Color(red: 0.8, green: 0.2, blue: 0.2),
+    legalMove: Color(red: 0.3, green: 0.3, blue: 0.3).opacity(0.4)
+)
+```
+
+Set it back to `nil` to use `boardTheme` again. The last-move highlight keeps
+using `lastMoveHighlightColor`.
+
 ### Managing Board Themes
 
 Each bundled board theme is intentionally self-contained:
