@@ -547,6 +547,68 @@ func pieceScaleOverrideBoardSnapshot(side: Int) throws {
 }
 
 @MainActor
+@Test func customBoardColorsRemoveAndRestoreWoodTexture() throws {
+    let model = ChessBoardModel(fen: emptyFEN, boardTheme: .warmWalnut, showsCoordinateLabels: false)
+    model.size = 320
+    let original = try artworkBitmap(model, nil)
+    model.customBoardColors = ChessBoardColors(
+        lightSquare: .white, darkSquare: .black, coordinateLabel: .red,
+        selected: .green, hinted: .red, legalMove: .gray
+    )
+
+    // Every pixel must be a flat fill, including the wood grain between square centers.
+    let plain = try artworkBitmap(model, nil)
+    try #require(plain.width == 320 && plain.height == 320)
+    let isCheckerboard = (0..<(plain.width * plain.height)).allSatisfy { pixel in
+        let row = (pixel / plain.width) / 40
+        let column = (pixel % plain.width) / 40
+        let fill: UInt8 = (row + column).isMultiple(of: 2) ? 255 : 0
+        let i = pixel * 4
+        return plain.pixels[i] == fill && plain.pixels[i + 1] == fill
+            && plain.pixels[i + 2] == fill && plain.pixels[i + 3] == 255
+    }
+    #expect(isCheckerboard)
+
+    model.customBoardColors = nil
+    #expect(try original.changedSquares(from: artworkBitmap(model, nil)).isEmpty)
+}
+
+@MainActor
+@Test func customCoordinateColorsAffectOnlyTheirOwnSquareColor() throws {
+    let model = ChessBoardModel(fen: emptyFEN)
+    model.size = 320
+    model.customBoardColors = ChessBoardColors(
+        lightSquare: .white, darkSquare: .black, coordinateLabel: .black, coordinateLabelOnDarkSquare: .white,
+        selected: .green, hinted: .red, legalMove: .gray
+    )
+    // Rank and file labels occupy the a-file and first rank, sharing the dark a1 square.
+    func labeledSquares(_ indices: [Int]) -> Set<BoardSquare> {
+        Set(indices.flatMap { [BoardSquare(row: $0, column: 0), BoardSquare(row: 0, column: $0)] })
+    }
+    let both = try artworkBitmap(model, nil)
+    model.customBoardColors?.coordinateLabelOnDarkSquare = .clear
+    let lightOnly = try artworkBitmap(model, nil)
+    #expect(try both.changedSquares(from: lightOnly) == labeledSquares([0, 2, 4, 6]))
+    model.customBoardColors?.coordinateLabel = .clear
+    let neither = try artworkBitmap(model, nil)
+    #expect(try lightOnly.changedSquares(from: neither) == labeledSquares([1, 3, 5, 7]))
+}
+
+@MainActor
+@Test func outsideLabelsKeepTheirGutterColorsWithACustomPalette() throws {
+    let model = ChessBoardModel(fen: emptyFEN, coordinateLabelPlacement: .outside)
+    model.size = 320 - 320 * 0.03
+    model.customBoardColors = ChessBoardColors(
+        lightSquare: .white, darkSquare: .black, coordinateLabel: .red, coordinateLabelOnDarkSquare: .green,
+        selected: .green, hinted: .red, legalMove: .gray
+    )
+    let before = try artworkBitmap(model, nil)
+    model.customBoardColors?.coordinateLabel = .clear
+    model.customBoardColors?.coordinateLabelOnDarkSquare = .clear
+    #expect(try before.changedSquares(from: artworkBitmap(model, nil)).isEmpty)
+}
+
+@MainActor
 @Test func moveListViewRendersEmptyState() throws {
     try assertViewSnapshot(
         named: "move-list-empty",

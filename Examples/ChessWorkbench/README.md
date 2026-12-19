@@ -18,6 +18,10 @@ For a captured-piece list outside the board, see the
 [standalone piece icon example](../../Docs/ChessUITutorial.md#standalone-piece-icons).
 It uses the same artwork lookup as the Workbench board and promotion picker.
 
+The Workbench Board menu lists bundled themes. To try an app-defined
+[board palette](../../README.md#custom-board-colors), select **Mint (Custom)**
+in [SwiftChessDemo](https://github.com/Trickfest/SwiftChessDemo#custom-board-colors).
+
 ChessWorkbench is a small macOS SwiftUI workbench for the reusable chess UI and
 rules code in `SwiftChessTools`. It opens with the Art Deco Monochrome piece set
 and board theme selected so newly generated ChessUI artwork is visible

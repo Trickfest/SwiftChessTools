@@ -50,7 +50,7 @@ or declare it directly in `Package.swift`:
 dependencies: [
     .package(
         url: "https://github.com/Trickfest/SwiftChessTools.git",
-        from: "1.7.0"
+        from: "1.8.0"
     ),
 ]
 ```
@@ -619,23 +619,29 @@ reference, and refresh the ChessUI snapshots. Callers that use
 
 ### Custom Board Colors
 
-Apps whose palette is not a bundled theme can set their own colors. They
-replace the theme's squares, coordinate labels, selection, hint, and
-legal-move colors, and draw plain squares without the theme's texture:
+Set `customBoardColors` to draw plain squares in your app's colors. This
+example uses dark green coordinates on pale squares and white on teal.
 
 ```swift
 model.customBoardColors = ChessBoardColors(
     lightSquare: Color(red: 0.85, green: 0.99, blue: 0.97),
-    darkSquare: Color(red: 0.38, green: 0.69, blue: 0.66),
-    coordinateLabel: Color(red: 0.18, green: 0.44, blue: 0.41),
-    selected: Color(red: 20 / 255, green: 120 / 255, blue: 20 / 255).opacity(0.35),
-    hinted: Color(red: 0.8, green: 0.2, blue: 0.2),
-    legalMove: Color(red: 0.3, green: 0.3, blue: 0.3).opacity(0.4)
+    darkSquare: Color(red: 0.15, green: 0.48, blue: 0.45),
+    coordinateLabel: Color(red: 0.06, green: 0.22, blue: 0.20),
+    coordinateLabelOnDarkSquare: .white,
+    selected: Color(red: 0.16, green: 0.07, blue: 0.40),
+    hinted: Color(red: 0.42, green: 0.03, blue: 0.08),
+    legalMove: Color(red: 0.02, green: 0.11, blue: 0.14).opacity(0.55)
 )
 ```
 
-Set it back to `nil` to use `boardTheme` again. The last-move highlight keeps
-using `lastMoveHighlightColor`.
+The label colors apply only to coordinates **inside** the board. Omit
+`coordinateLabelOnDarkSquare` to use `coordinateLabel` on both square colors.
+Outside coordinates stay white on dark gutters.
+
+Set `model.customBoardColors = nil` to restore the current `boardTheme`,
+including its texture. Applying or clearing a palette leaves
+`lastMoveHighlightColor` alone. Try **Mint (Custom)** in
+[SwiftChessDemo](https://github.com/Trickfest/SwiftChessDemo#custom-board-colors).
 
 ### Managing Board Themes
 

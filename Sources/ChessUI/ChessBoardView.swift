@@ -243,19 +243,27 @@ public class ChessBoardModel {
         }
     }
 
-    func coordinateLabelColor(isLightSquare: Bool) -> Color {
-        customBoardColors?.coordinateLabel ?? boardTheme.coordinateLabel(isLightSquare: isLightSquare)
-    }
-    var selectedColor: Color { customBoardColors?.selected ?? boardTheme.selected }
-    var hintedColor: Color { customBoardColors?.hinted ?? boardTheme.hinted }
-    var legalMoveColor: Color { customBoardColors?.legalMove ?? boardTheme.legalMove }
-
-    /// App-supplied square, label, and marker colors that replace the colors of
-    /// ``boardTheme``. Set to `nil` to use the theme again.
+    /// App-supplied colors for squares, inside labels, and markers. Set to
+    /// `nil` to use ``boardTheme`` again. Outside labels keep their white text
+    /// on dark gutters.
     ///
     /// Custom colors draw plain squares without the theme's texture. The last
     /// move highlight keeps using ``lastMoveHighlightColor``.
     public var customBoardColors: ChessBoardColors? = nil
+
+    func coordinateLabelColor(isLightSquare: Bool) -> Color {
+        guard let colors = customBoardColors else {
+            return boardTheme.coordinateLabel(isLightSquare: isLightSquare)
+        }
+        if !isLightSquare, let darkLabel = colors.coordinateLabelOnDarkSquare {
+            return darkLabel
+        }
+        return colors.coordinateLabel
+    }
+
+    var selectedColor: Color { customBoardColors?.selected ?? boardTheme.selected }
+    var hintedColor: Color { customBoardColors?.hinted ?? boardTheme.hinted }
+    var legalMoveColor: Color { customBoardColors?.legalMove ?? boardTheme.legalMove }
 
     /// Built-in artwork for the board and promotion picker. This set also
     /// supplies any pieces omitted by a custom artwork provider.

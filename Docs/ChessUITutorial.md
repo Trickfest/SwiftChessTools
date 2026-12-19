@@ -413,6 +413,27 @@ let boardThemes = ChessBoardTheme.availableThemes
 Apps can choose fixed defaults, expose pickers, or store the selected raw values
 in their own preferences.
 
+### Custom Board Colors
+
+Use [`ChessBoardColors`](../README.md#custom-board-colors) to supply a palette
+alongside the built-in themes. A palette replaces the square fills, hides the
+texture, and colors selections, drop targets, hints, and legal moves.
+
+`coordinateLabel` colors the ranks and files inside the board. If a single
+color is hard to read on both backgrounds, set `coordinateLabelOnDarkSquare`
+for the dark squares. Outside labels stay white on dark gutters.
+
+When the user picks a built-in theme, clear the palette and select the theme.
+
+```swift
+boardModel.customBoardColors = nil
+boardModel.boardTheme = .warmWalnut
+```
+
+Assigning a theme sets its default last-move highlight. Apply any custom
+`lastMoveHighlightColor` after selecting the theme. Setting or clearing
+`customBoardColors` alone preserves that highlight.
+
 ### Custom Piece Artwork
 
 Use `ChessPieceArtwork` when the images belong to your app. You can replace

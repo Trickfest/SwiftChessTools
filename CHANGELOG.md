@@ -5,13 +5,18 @@ All notable changes to SwiftChessTools should be documented in this file.
 Entries stay under `Unreleased` until they are assigned to a planned or tagged
 release. Tagged releases use dated version headings.
 
-## Unreleased
+## 1.8.0 - 2026-12-19
 
 - Added `ChessBoardColors` and `ChessBoardModel.customBoardColors` so an app
   can supply its own square, coordinate-label, selection, hint, and
   legal-move colors instead of a bundled `ChessBoardTheme`. Custom colors
-  draw plain squares; `lastMoveHighlightColor` is unchanged. Existing themes
-  and `ChessBoardTheme.availableThemes` are unaffected.
+  draw plain squares. Clearing the palette restores the theme and its texture.
+  Thanks to [Ronald Suwandi](https://github.com/ronaldsuwandi) for
+  [PR #2](https://github.com/Trickfest/SwiftChessTools/pull/2).
+- Added `coordinateLabelOnDarkSquare` for palettes that need a second
+  coordinate color. Both settings apply to inside labels only. Outside
+  labels stay white on dark gutters. Rendering tests cover both placements,
+  plain square fills, and texture restoration.
 
 ## 1.7.0 - 2026-12-15
 

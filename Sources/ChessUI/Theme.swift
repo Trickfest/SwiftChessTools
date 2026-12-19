@@ -19,8 +19,13 @@ public struct ChessBoardColors: Sendable, Equatable {
     public var lightSquare: Color
     /// Fill of dark squares.
     public var darkSquare: Color
-    /// Rank and file coordinate labels, on both square colors.
+    /// Rank and file labels inside the board. Outside labels keep their fixed
+    /// gutter styling. This color applies to both light and dark squares unless
+    /// you set ``coordinateLabelOnDarkSquare``.
     public var coordinateLabel: Color
+    /// Optional override for labels inside dark squares. Set to `nil` to use
+    /// ``coordinateLabel`` on every square.
+    public var coordinateLabelOnDarkSquare: Color?
     /// Outline of the selected square and the drop target.
     public var selected: Color
     /// Outline of hinted squares.
@@ -28,12 +33,19 @@ public struct ChessBoardColors: Sendable, Equatable {
     /// Dots marking legal destination squares.
     public var legalMove: Color
 
-    public init(lightSquare: Color, darkSquare: Color, coordinateLabel: Color,
-                selected: Color, hinted: Color, legalMove: Color)
-    {
+    public init(
+        lightSquare: Color,
+        darkSquare: Color,
+        coordinateLabel: Color,
+        coordinateLabelOnDarkSquare: Color? = nil,
+        selected: Color,
+        hinted: Color,
+        legalMove: Color
+    ) {
         self.lightSquare = lightSquare
         self.darkSquare = darkSquare
         self.coordinateLabel = coordinateLabel
+        self.coordinateLabelOnDarkSquare = coordinateLabelOnDarkSquare
         self.selected = selected
         self.hinted = hinted
         self.legalMove = legalMove

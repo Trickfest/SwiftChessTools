@@ -172,15 +172,25 @@ import ChessCore
     #expect(model.coordinateLabelColor(isLightSquare: true)
         == ChessBoardTheme.classicGreen.coordinateLabel(isLightSquare: true))
 
+    model.lastMoveHighlightColor = .pink
     model.customBoardColors = colors
     #expect(model.selectedColor == .green)
     #expect(model.hintedColor == .red)
     #expect(model.legalMoveColor == .gray)
+    #expect(model.coordinateLabelColor(isLightSquare: true) == .indigo)
     #expect(model.coordinateLabelColor(isLightSquare: false) == .indigo)
     #expect(model.boardTheme == .classicGreen)
+    #expect(model.lastMoveHighlightColor == .pink)
+
+    model.customBoardColors?.coordinateLabelOnDarkSquare = .white
+    #expect(model.coordinateLabelColor(isLightSquare: true) == .indigo)
+    #expect(model.coordinateLabelColor(isLightSquare: false) == .white)
+    model.customBoardColors?.coordinateLabelOnDarkSquare = nil
+    #expect(model.coordinateLabelColor(isLightSquare: false) == .indigo)
 
     model.customBoardColors = nil
     #expect(model.legalMoveColor == ChessBoardTheme.classicGreen.legalMove)
+    #expect(model.lastMoveHighlightColor == .pink)
 }
 
 @Test func coordinateLabelsCanBeConfigured() {
